@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { pick } from '../core/random';
 import type { FieldSpec, FormatModule } from '../core/types';
 import { generatePassport, NUMBER_FIELD, parsePassport, validatePassport } from './passportCommon';
@@ -23,7 +24,7 @@ const fields: FieldSpec[] = [
     label: 'Серия',
     kind: 'select',
     options: Object.entries(SERIES_1996).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-    check: (v) => (Object.hasOwn(SERIES_1996, v) ? null : 'Выберите серию из списка'),
+    check: (v) => (hasOwn(SERIES_1996, v) ? null : 'Выберите серию из списка'),
     random: (rng) => pick(rng, Object.keys(SERIES_1996)),
   },
   NUMBER_FIELD,
@@ -36,7 +37,7 @@ export const passport1996: FormatModule = {
   fields,
   validate: (input) =>
     validatePassport(input, (series) =>
-      Object.hasOwn(SERIES_1996, series)
+      hasOwn(SERIES_1996, series)
         ? null
         : { code: 'UNKNOWN_SERIES', message: `Серия «${series}» не из известного списка серий паспорта образца 1996 г.`, position: 1 },
     ),

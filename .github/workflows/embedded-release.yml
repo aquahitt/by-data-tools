@@ -1,0 +1,59 @@
+name: Release embedded API
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: embedded-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: scripts/goja/go.mod
+          cache-dependency-path: scripts/goja/go.sum
+      - name: Require a matching release tag
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:embedded
+      - run: npm run test:embedded
+      - run: go run . ../../dist-embedded
+        working-directory: scripts/goja
+      - name: Publish assets once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api -H 'X-GitHub-Api-Version: 2026-03-10' \
+              "repos/$GITHUB_REPOSITORY/immutable-releases" --jq '.enabled' | grep -qx true; then
+            echo 'Enable immutable releases in the repository settings before publishing.' >&2
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release download "$GITHUB_REF_NAME" --pattern by-data-tools.js \
+              --pattern by-data-tools.js.sha256 --pattern manifest.json \
+              --pattern by-data-tools.d.ts --dir "$RUNNER_TEMP/published"
+            diff -r dist-embedded "$RUNNER_TEMP/published"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist-embedded/*
+          fi
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isImmutable |
+            jq -e '.isImmutable and (.isDraft | not)' > /dev/null

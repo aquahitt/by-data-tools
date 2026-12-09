@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { pad, pick, randInt } from '../core/random';
 import type { FieldSpec, FormatModule, GenerateResult, Issue, ParsedField, Rng, ValidationResult } from '../core/types';
@@ -51,7 +52,7 @@ export const oldBankCode: FormatModule = {
       label: 'Банк',
       kind: 'select',
       options: Object.keys(OLD_BANK_CODES).map((b) => ({ value: b, label: `${OLD_BANK_CODES[b]} — ${BANKS[b]}` })),
-      check: (v) => (Object.hasOwn(OLD_BANK_CODES, v) ? null : 'Выберите банк из списка'),
+      check: (v) => (hasOwn(OLD_BANK_CODES, v) ? null : 'Выберите банк из списка'),
       random: (rng) => pick(rng, Object.keys(OLD_BANK_CODES)),
     },
   ],
@@ -105,7 +106,7 @@ export const oldAccount: FormatModule = {
     const { value: v, errors } = digitsOf(input, /^\s*(р\/?с|счёт|счет)[\s:№#]*/i);
     const warnings: Issue[] = [];
     if (errors.length === 0 && v.length !== 13) errors.push({ code: 'LENGTH', message: `Длина ${v.length}, ожидается 13 цифр` });
-    if (errors.length === 0 && !Object.hasOwn(BALANCE_ACCOUNTS, v.slice(0, 4))) {
+    if (errors.length === 0 && !hasOwn(BALANCE_ACCOUNTS, v.slice(0, 4))) {
       warnings.push({ code: 'BALANCE', message: `Балансовый счёт «${v.slice(0, 4)}» не из списка распространённых счетов клиентов`, position: 1 });
     }
     return { valid: errors.length === 0, normalized: v, errors, warnings };

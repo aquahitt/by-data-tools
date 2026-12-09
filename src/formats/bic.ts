@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { normalize } from '../core/normalize';
 import { pick } from '../core/random';
@@ -34,7 +35,7 @@ function validate(input: string): ValidationResult {
     const bank = v.slice(0, 4);
     if (v.slice(4, 6) !== 'BY') {
       warnings.push({ code: 'COUNTRY', message: `Код страны «${v.slice(4, 6)}» — банк не белорусский`, position: 5 });
-    } else if (!Object.hasOwn(BANKS, bank)) {
+    } else if (!hasOwn(BANKS, bank)) {
       warnings.push({ code: 'UNKNOWN_BANK', message: `Банк «${bank}» не найден в справочнике НБРБ (на ${DIRECTORY_DATE})`, position: 1 });
     } else if (v.slice(0, 8) !== BICS[bank]) {
       warnings.push({ code: 'OTHER_LOCATION', message: `В справочнике НБРБ BIC этого банка — ${BICS[bank]}`, position: 7 });
@@ -65,7 +66,7 @@ const fields: FieldSpec[] = [
     label: 'Банк',
     kind: 'select',
     options: Object.entries(BANKS).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-    check: (v) => (Object.hasOwn(BANKS, v) ? null : 'Выберите банк из списка'),
+    check: (v) => (hasOwn(BANKS, v) ? null : 'Выберите банк из списка'),
     random: (rng) => pick(rng, Object.keys(BANKS)),
   },
 ];

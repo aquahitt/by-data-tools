@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { pad, pick, randInt } from '../core/random';
 import type { FieldSpec, FormatModule, GenerateResult, Issue, ParsedField, Rng, ValidationResult } from '../core/types';
@@ -29,7 +30,7 @@ function makeValidate(length: 8 | 12) {
       errors.push({ code: 'LENGTH', message: `Длина ${v.length}, ожидается ${length} цифр` });
     }
     if (errors.length === 0) errors.push(...baseIssues(v));
-    if (errors.length === 0 && length === 12 && !Object.hasOwn(SOATO_REGIONS, v[8])) {
+    if (errors.length === 0 && length === 12 && !hasOwn(SOATO_REGIONS, v[8])) {
       errors.push({ code: 'REGION', message: `Девятая цифра «${v[8]}» — не код области: 1–7`, position: 9 });
     }
     return { valid: errors.length === 0, normalized: v, errors, warnings: [] };
@@ -65,7 +66,7 @@ const regionField: FieldSpec = {
   label: 'Область',
   kind: 'select',
   options: Object.entries(SOATO_REGIONS).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-  check: (v) => (Object.hasOwn(SOATO_REGIONS, v) ? null : 'Выберите область из списка'),
+  check: (v) => (hasOwn(SOATO_REGIONS, v) ? null : 'Выберите область из списка'),
   random: (rng) => pick(rng, Object.keys(SOATO_REGIONS)),
 };
 

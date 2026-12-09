@@ -3,3 +3,6 @@ dist/
 coverage/
 .superpowers/
 .DS_Store
+lib/
+
+dist-embedded/

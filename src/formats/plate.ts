@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { describeChar } from '../core/normalize';
 import { pad, pick, randInt } from '../core/random';
@@ -95,7 +96,7 @@ function validateWith(input: string, layout: PlateLayout): ValidationResult {
   if (errors.length === 0) errors.push(...checkLetters(v, layout));
   if (errors.length === 0) {
     const i = layout.template.indexOf('R');
-    if (!Object.hasOwn(PLATE_REGIONS, v[i])) {
+    if (!hasOwn(PLATE_REGIONS, v[i])) {
       errors.push({ code: 'REGION', message: `Код региона «${v[i]}» не используется: 1–8, 0`, position: i + 1 });
     }
   }
@@ -127,7 +128,7 @@ const regionField: FieldSpec = {
   label: 'Код региона',
   kind: 'select',
   options: Object.entries(PLATE_REGIONS).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-  check: (v) => (Object.hasOwn(PLATE_REGIONS, v) ? null : 'Выберите код региона из списка'),
+  check: (v) => (hasOwn(PLATE_REGIONS, v) ? null : 'Выберите код региона из списка'),
   // Civil regions only: region-0 plates are not what a test usually needs.
   random: (rng) => String(randInt(rng, 1, 8)),
 };

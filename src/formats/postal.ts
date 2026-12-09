@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { pad, pick, randInt } from '../core/random';
 import type { FieldSpec, FormatModule, GenerateResult, Issue, ParsedField, Rng, ValidationResult } from '../core/types';
@@ -35,7 +36,7 @@ function validate(input: string): ValidationResult {
   if (errors.length === 0 && v[0] !== '2') {
     errors.push({ code: 'COUNTRY', message: 'Почтовые индексы Беларуси начинаются с 2', position: 1 });
   }
-  if (errors.length === 0 && !Object.hasOwn(POSTAL_PREFIXES, v.slice(0, 3))) {
+  if (errors.length === 0 && !hasOwn(POSTAL_PREFIXES, v.slice(0, 3))) {
     warnings.push({ code: 'UNKNOWN_PREFIX', message: `Начало «${v.slice(0, 3)}» не относится ни к одной области`, position: 1 });
   }
   return { valid: errors.length === 0, normalized: v, errors, warnings };

@@ -30,7 +30,7 @@ function read(input: string): { kopecks: number } | { error: Issue } {
 }
 
 const figures = (rubles: number, kop: number) =>
-  `${rubles.toLocaleString('ru-RU').replace(/\s/g, ' ')},${String(kop).padStart(2, '0')}`;
+  `${String(rubles).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')},${String(kop).padStart(2, '0')}`;
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function amountInWords(kopecks: number): { words: string; wordsFull: string; figures: string } {

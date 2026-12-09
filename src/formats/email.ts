@@ -66,6 +66,10 @@ const PROVIDERS: Record<string, string> = {
 
 const RESERVED = /(^|\.)(example\.(com|net|org)|test|example|invalid|localhost)$/i;
 
+export function isReservedDomain(domain: string): boolean {
+  return RESERVED.test(domain);
+}
+
 function parse(input: string): ParsedField[] | null {
   const r = checkAddress(input);
   if (r.errors.length > 0) return null;
@@ -79,7 +83,7 @@ function parse(input: string): ParsedField[] | null {
     { label: 'Зона', value: zone },
   ];
   if (PROVIDERS[domain]) rows.push({ label: 'Почтовый сервис', value: PROVIDERS[domain] });
-  if (RESERVED.test(domain)) rows.push({ label: 'Резервный домен', value: 'да — письма никому не доставляются (RFC 2606 / 6761)' });
+  if (isReservedDomain(domain)) rows.push({ label: 'Резервный домен', value: 'да — письма никому не доставляются (RFC 2606 / 6761)' });
   return rows;
 }
 
@@ -116,7 +120,7 @@ function generate(partial: Record<string, string>, rng: Rng): GenerateResult {
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   const person = randomPerson(rng, {});
   const value = `${randomMailbox(rng, person.latinFirst, person.latinLast)}@${values.domain}`;
-  const real = !RESERVED.test(values.domain);
+  const real = !isReservedDomain(values.domain);
   return {
     ok: true,
     value,

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const SRC = join(import.meta.dirname, '..', 'src');
@@ -40,6 +41,31 @@ describe('privacy', () => {
     for (const file of sources(SRC)) {
       const code = readFileSync(file, 'utf8');
       for (const re of NETWORK) expect(re.test(code), `${relative(SRC, file)} uses ${re}`).toBe(false);
+    }
+  });
+
+  it('embedded generation and validation do not use host APIs', () => {
+    const forbidden = new Set([
+      'window', 'document', 'crypto', 'navigator', 'localStorage', 'fetch', 'require', 'process', 'Intl',
+      'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'setImmediate', 'clearImmediate',
+      'requestAnimationFrame', 'cancelAnimationFrame', 'globalThis',
+    ]);
+    const paths = [...sources(join(SRC, 'core')), ...sources(join(SRC, 'formats')), join(SRC, 'embedded.ts')];
+    for (const path of paths) {
+      const code = readFileSync(path, 'utf8');
+      const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true);
+      const visit = (node: ts.Node) => {
+        if (ts.isIdentifier(node)) {
+          expect(forbidden.has(node.text), `${relative(SRC, path)} uses ${node.text}`).toBe(false);
+        }
+        if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+          && node.expression.getText(source) === 'Date') {
+          const property = ts.isPropertyAccessExpression(node) ? node.name.text : node.argumentExpression.getText(source);
+          expect(property.replace(/['"]/g, ''), `${relative(SRC, path)} uses the clock`).not.toBe('now');
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
     }
   });
 

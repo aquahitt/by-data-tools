@@ -1,6 +1,6 @@
 import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
 import type { MdOutlinedTextField } from '@material/web/textfield/outlined-text-field.js';
-import { cryptoRng } from '../core/random';
+import { cryptoRng } from '../runtimeRandom';
 import type { Rng } from '../core/types';
 import { type DataRecord, type RecordSet, toCsv, toJson } from '../formats/records';
 import { el } from './dom';
