@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { ibanCheckDigits } from '../core/checkDigit';
 import { resolveFields } from '../core/fields';
 import { normalize } from '../core/normalize';
@@ -101,7 +102,7 @@ const fields: FieldSpec[] = [
     label: 'Банк',
     kind: 'select',
     options: options(BANKS),
-    check: (v) => (Object.hasOwn(BANKS, v) ? null : 'Выберите банк из списка'),
+    check: (v) => (hasOwn(BANKS, v) ? null : 'Выберите банк из списка'),
     random: (rng) => pick(rng, Object.keys(BANKS)),
   },
   {
@@ -109,7 +110,7 @@ const fields: FieldSpec[] = [
     label: 'Балансовый счёт',
     kind: 'select',
     options: options(BALANCE_ACCOUNTS),
-    check: (v) => (Object.hasOwn(BALANCE_ACCOUNTS, v) ? null : 'Выберите балансовый счёт из списка'),
+    check: (v) => (hasOwn(BALANCE_ACCOUNTS, v) ? null : 'Выберите балансовый счёт из списка'),
     random: (rng) => pick(rng, Object.keys(BALANCE_ACCOUNTS)),
   },
   {
@@ -146,7 +147,7 @@ function validate(input: string): ValidationResult {
       errors.push({ code: 'CHECK_DIGITS', message: `Контрольные цифры ${v.slice(2, 4)}, должны быть ${expected}`, position: 3 });
     }
     const bank = v.slice(4, 8);
-    if (!Object.hasOwn(BANKS, bank)) {
+    if (!hasOwn(BANKS, bank)) {
       warnings.push({
         code: 'UNKNOWN_BANK',
         message: `Код банка «${bank}» не найден в справочнике НБРБ (на ${DIRECTORY_DATE})`,

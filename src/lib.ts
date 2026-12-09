@@ -1,4 +1,5 @@
-import { cryptoRng, mulberry32 } from './core/random';
+import { mulberry32 } from './core/random';
+import { cryptoRng } from './runtimeRandom';
 import type { FormatModule, ParsedField, Rng, ValidationResult } from './core/types';
 import { ADDRESS_SET } from './formats/address';
 import { ORGANIZATION_SET } from './formats/organization';

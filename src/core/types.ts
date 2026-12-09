@@ -31,9 +31,9 @@ export interface FieldSpec {
   placeholder?: string;
   /** Applied to a user-given value before `check` (e.g. Cyrillic lookalikes → Latin). */
   normalize?(value: string): string;
-  check(value: string): string | null;
+  check(value: string, referenceDate?: number): string | null;
   /** `context` holds the other fields' current values, for fields that depend on them. */
-  random(rng: Rng, context?: Record<string, string>): string;
+  random(rng: Rng, context?: Record<string, string>, referenceDate?: number): string;
 }
 
 export type GenerateResult =
@@ -54,7 +54,7 @@ export interface FormatModule {
   official: boolean;
   notice?: string;
   fields: FieldSpec[];
-  validate(input: string): ValidationResult;
+  validate(input: string, referenceDate?: number): ValidationResult;
   parse(input: string): ParsedField[] | null;
-  generate(partial: Record<string, string>, rng: Rng): GenerateResult;
+  generate(partial: Record<string, string>, rng: Rng, referenceDate?: number): GenerateResult;
 }

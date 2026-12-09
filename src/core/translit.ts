@@ -1,3 +1,4 @@
+import { hasOwn } from './own';
 // Cyrillic → Latin for names in Belarusian documents. Two schemes are shown because sources disagree on which one
 // is applied by default:
 // - 'mvd': MVD resolution No. 288 of 09.10.2008 (instruction on transliteration for the population register), as
@@ -21,7 +22,7 @@ const IOTATED: Record<string, string> = { Е: 'E', Ё: 'O', Ю: 'U', Я: 'A' };
 const ICAO_IOTATED: Record<string, string> = { Е: 'E', Ё: 'E', Ю: 'IU', Я: 'IA' };
 
 function mvdChar(ch: string, prev: string, language: NameLanguage): string {
-  if (Object.hasOwn(IOTATED, ch)) {
+  if (hasOwn(IOTATED, ch)) {
     if (prev === 'Ь' || prev === 'Ъ' || (prev !== '' && APOSTROPHES.includes(prev))) return `J${IOTATED[ch]}`;
     if (language === 'ru') return { Е: 'E', Ё: 'E', Ю: 'IU', Я: 'IA' }[ch]!;
     const start = prev === '' || !/\p{L}/u.test(prev);
@@ -35,7 +36,7 @@ function mvdChar(ch: string, prev: string, language: NameLanguage): string {
 }
 
 function icaoChar(ch: string, language: NameLanguage): string {
-  if (Object.hasOwn(ICAO_IOTATED, ch)) return ICAO_IOTATED[ch];
+  if (hasOwn(ICAO_IOTATED, ch)) return ICAO_IOTATED[ch];
   if (ch === 'Г') return language === 'be' ? 'H' : 'G';
   if (ch === 'Й') return 'I';
   if (ch === 'Ў') return 'U';

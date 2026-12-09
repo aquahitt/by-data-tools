@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { pad, pick, randInt } from '../core/random';
 import type { FieldSpec, FormatModule, GenerateResult, Issue, ParsedField, Rng, ValidationResult } from '../core/types';
@@ -31,7 +32,7 @@ function read(input: string): { prefix: string; kind: string; number: string; cy
   const m = SHAPE.exec(tidy(input));
   if (!m) return null;
   const letter = m[2];
-  return { prefix: m[1], kind: CYRILLIC[letter] ?? letter, number: m[3], cyrillic: Object.hasOwn(CYRILLIC, letter) };
+  return { prefix: m[1], kind: CYRILLIC[letter] ?? letter, number: m[3], cyrillic: hasOwn(CYRILLIC, letter) };
 }
 
 function validate(input: string): ValidationResult {
@@ -41,9 +42,9 @@ function validate(input: string): ValidationResult {
   if (tidy(input) === '') errors.push({ code: 'EMPTY', message: 'Номер пустой' });
   else if (!r) errors.push({ code: 'FORMAT', message: 'Ожидается «код/вид-номер», например 500/C-66910' });
   else {
-    if (!Object.hasOwn(KINDS, r.kind)) errors.push({ code: 'KIND', message: `Вид объекта «${r.kind}» неизвестен: C, U или D`, position: 5 });
+    if (!hasOwn(KINDS, r.kind)) errors.push({ code: 'KIND', message: `Вид объекта «${r.kind}» неизвестен: C, U или D`, position: 5 });
     if (r.cyrillic) warnings.push({ code: 'CYRILLIC', message: 'Буква вида объекта кириллическая; в регистре пишется латинская', position: 5 });
-    if (!Object.hasOwn(SOATO_REGIONS, r.prefix[0])) {
+    if (!hasOwn(SOATO_REGIONS, r.prefix[0])) {
       warnings.push({ code: 'PREFIX', message: `Код организации начинается с «${r.prefix[0]}» — на известных номерах это код области 1–7`, position: 1 });
     }
   }
@@ -67,7 +68,7 @@ const fields: FieldSpec[] = [
     label: 'Область (первая цифра кода)',
     kind: 'select',
     options: Object.entries(SOATO_REGIONS).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-    check: (v) => (Object.hasOwn(SOATO_REGIONS, v) ? null : 'Выберите область из списка'),
+    check: (v) => (hasOwn(SOATO_REGIONS, v) ? null : 'Выберите область из списка'),
     random: (rng) => pick(rng, Object.keys(SOATO_REGIONS)),
   },
   {
@@ -75,7 +76,7 @@ const fields: FieldSpec[] = [
     label: 'Вид объекта',
     kind: 'select',
     options: Object.entries(KINDS).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-    check: (v) => (Object.hasOwn(KINDS, v) ? null : 'Выберите вид из списка'),
+    check: (v) => (hasOwn(KINDS, v) ? null : 'Выберите вид из списка'),
     random: (rng) => pick(rng, ['C', 'C', 'D', 'D', 'U']),
   },
 ];

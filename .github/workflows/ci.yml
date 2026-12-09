@@ -23,8 +23,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: scripts/goja/go.mod
+          cache-dependency-path: scripts/goja/go.sum
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm run build:lib
+      - run: npm run build:embedded
+      - run: npm run test:embedded
+      - run: go run . ../../dist-embedded
+        working-directory: scripts/goja
+      - name: Verify reproducible output
+        run: |
+          npm run build:embedded -- "$RUNNER_TEMP/by-data-tools"
+          diff -r dist-embedded "$RUNNER_TEMP/by-data-tools"

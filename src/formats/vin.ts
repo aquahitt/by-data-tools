@@ -1,3 +1,4 @@
+import { localTodayUtc } from '../core/date';
 import { resolveFields } from '../core/fields';
 import { normalize } from '../core/normalize';
 import { pad, pick, randInt } from '../core/random';
@@ -103,7 +104,7 @@ function parse(input: string): ParsedField[] | null {
   ];
 }
 
-const currentYear = () => new Date().getFullYear();
+const yearAt = (date = localTodayUtc()) => new Date(date).getUTCFullYear();
 
 const fields: FieldSpec[] = [
   {
@@ -118,16 +119,19 @@ const fields: FieldSpec[] = [
     key: 'year',
     label: 'Модельный год',
     kind: 'text',
-    placeholder: String(currentYear()),
-    check: (v) => (/^\d{4}$/.test(v) && Number(v) >= 1980 && Number(v) <= currentYear() + 1 ? null : `Год от 1980 до ${currentYear() + 1}`),
-    random: (rng) => String(randInt(rng, 2001, currentYear())),
+    get placeholder() { return String(yearAt()); },
+    check: (v, referenceDate) => {
+      const max = yearAt(referenceDate) + 1;
+      return /^\d{4}$/.test(v) && Number(v) >= 1980 && Number(v) <= max ? null : `Год от 1980 до ${max}`;
+    },
+    random: (rng, _context, referenceDate) => String(randInt(rng, 2001, yearAt(referenceDate))),
   },
 ];
 
 const randomChars = (rng: Rng, n: number, alphabet = ALPHABET) => Array.from({ length: n }, () => pick(rng, [...alphabet])).join('');
 
-function generate(partial: Record<string, string>, rng: Rng): GenerateResult {
-  const { values, fieldErrors } = resolveFields(fields, partial, rng);
+function generate(partial: Record<string, string>, rng: Rng, referenceDate = localTodayUtc()): GenerateResult {
+  const { values, fieldErrors } = resolveFields(fields, partial, rng, referenceDate);
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   const year = Number(values.year);
   const yearCode = YEAR_CODES[(year - 1980) % 30];

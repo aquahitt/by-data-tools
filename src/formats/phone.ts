@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { describeChar } from '../core/normalize';
 import { pad, pick, randInt } from '../core/random';
@@ -145,7 +146,7 @@ const mobileFields: FieldSpec[] = [
     label: 'Код / оператор',
     kind: 'select',
     options: Object.entries(MOBILE_OPTIONS).map(([value, o]) => ({ value, label: `${o.code} — ${o.name}` })),
-    check: (v) => (Object.hasOwn(MOBILE_OPTIONS, v) ? null : 'Выберите код из списка'),
+    check: (v) => (hasOwn(MOBILE_OPTIONS, v) ? null : 'Выберите код из списка'),
     random: (rng) => pick(rng, Object.keys(MOBILE_OPTIONS)),
   },
   {
@@ -180,13 +181,13 @@ export const phoneMobile: FormatModule = {
   fields: mobileFields,
   validate: (input) =>
     validateWith(input, (national) =>
-      Object.hasOwn(MOBILE_CODES, national.slice(0, 2))
+      hasOwn(MOBILE_CODES, national.slice(0, 2))
         ? null
         : { code: 'CODE', message: `Код мобильной сети «${national.slice(0, 2)}» — ожидается 25, 29, 33 или 44` },
     ),
   parse: (input) => {
     const n = toNational(input);
-    if (n.national === null || !Object.hasOwn(MOBILE_CODES, n.national.slice(0, 2))) return null;
+    if (n.national === null || !hasOwn(MOBILE_CODES, n.national.slice(0, 2))) return null;
     return [
       { label: 'Тип', value: 'мобильный' },
       { label: 'Оператор', value: `${n.national.slice(0, 2)} — ${mobileOperator(n.national)}` },
@@ -256,13 +257,13 @@ export const phoneLandline: FormatModule = {
   fields: landlineFields,
   validate: (input) =>
     validateWith(input, (national) =>
-      Object.hasOwn(ZONES, national.slice(0, 2))
+      hasOwn(ZONES, national.slice(0, 2))
         ? null
         : { code: 'ZONE', message: `Код зоны «${national.slice(0, 2)}» не относится к стационарной сети (15, 16, 17, 21, 22, 23)` },
     ),
   parse: (input) => {
     const n = toNational(input);
-    if (n.national === null || !Object.hasOwn(ZONES, n.national.slice(0, 2))) return null;
+    if (n.national === null || !hasOwn(ZONES, n.national.slice(0, 2))) return null;
     const zone = n.national.slice(0, 2);
     const codeLength = landlineCentre(n.national)?.code.length ?? null;
     return [

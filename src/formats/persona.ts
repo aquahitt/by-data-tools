@@ -1,3 +1,4 @@
+import { localTodayUtc } from '../core/date';
 import { pad, pick, randInt } from '../core/random';
 import { transliterate } from '../core/translit';
 import type { Rng } from '../core/types';
@@ -52,12 +53,11 @@ export type Persona = Record<string, string>;
 const DAY_MS = 86_400_000;
 
 /** Birth date of someone aged 18–75 today, as ДД.ММ.ГГГГ. */
-function randomAdultBirthDate(rng: Rng): string {
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const oldest = Date.UTC(now.getFullYear() - 75, now.getMonth(), now.getDate());
-  const youngest = Date.UTC(now.getFullYear() - 18, now.getMonth(), now.getDate());
-  const t = new Date(oldest + randInt(rng, 0, Math.floor((Math.min(youngest, today) - oldest) / DAY_MS)) * DAY_MS);
+function randomAdultBirthDate(rng: Rng, referenceDate: number): string {
+  const now = new Date(referenceDate);
+  const oldest = Date.UTC(now.getUTCFullYear() - 75, now.getUTCMonth(), now.getUTCDate());
+  const youngest = Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate());
+  const t = new Date(oldest + randInt(rng, 0, Math.floor((youngest - oldest) / DAY_MS)) * DAY_MS);
   return `${pad(t.getUTCDate(), 2)}.${pad(t.getUTCMonth() + 1, 2)}.${t.getUTCFullYear()}`;
 }
 
@@ -66,13 +66,14 @@ function value(r: ReturnType<typeof legacy.generate>): string {
   return r.value;
 }
 
-export function generatePersona(rng: Rng, options: { gender?: Gender } = {}): Persona {
+export function generatePersona(rng: Rng, options: { gender?: Gender; referenceDate?: number; generateCard?: (rng: Rng) => string } = {}): Persona {
+  const referenceDate = options.referenceDate ?? localTodayUtc();
   const gender = options.gender ?? pick(rng, ['M', 'F'] as const);
   const { ru, be } = randomNameForms(rng, gender);
   // Documents take the Latin spelling from the Belarusian form (ICAO, as in issued passports).
   const latinLast = transliterate(be[0], 'be', 'icao');
   const latinFirst = transliterate(be[1], 'be', 'icao');
-  const birthDate = randomAdultBirthDate(rng);
+  const birthDate = randomAdultBirthDate(rng, referenceDate);
   const regionLetter = pick(rng, Object.keys(REGION_LINKS));
   const link = REGION_LINKS[regionLetter];
   const address = randomAddress(rng, link.region, { flat: true });
@@ -86,7 +87,7 @@ export function generatePersona(rng: Rng, options: { gender?: Gender } = {}): Pe
     latinName: `${latinLast} ${latinFirst}`,
     gender: gender === 'M' ? 'мужской' : 'женский',
     birthDate,
-    personalNumber: value(legacy.generate({ gender, birthDate, region: regionLetter, status: 'PB' }, rng)),
+    personalNumber: value(legacy.generate({ gender, birthDate, region: regionLetter, status: 'PB' }, rng, referenceDate)),
     passport: value(passport1996.generate({ series: link.series }, rng)),
     phone: value(phoneMobile.generate({}, rng)),
     email: `${randomMailbox(rng, latinFirst, latinLast)}@example.com`,
@@ -94,7 +95,7 @@ export function generatePersona(rng: Rng, options: { gender?: Gender } = {}): Pe
     postalCode: address.postalCode,
     address: address.full,
     iban: value(ibanBy.generate({ balance: '3014' }, rng)),
-    card: value(card.generate({ scheme: pick(rng, ['belkart', 'visa', 'mastercard']) }, rng)),
+    card: options.generateCard?.(rng) ?? value(card.generate({ scheme: pick(rng, ['belkart', 'visa', 'mastercard']) }, rng)),
   };
 }
 

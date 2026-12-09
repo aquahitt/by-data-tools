@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { pad, pick, randInt } from '../core/random';
 import type { FieldSpec, FormatModule, GenerateResult, Issue, ParsedField, Rng, ValidationResult } from '../core/types';
@@ -25,7 +26,7 @@ const THIRD_LEVEL: Record<string, string> = { '5': 'город районног�
 export function soatoIssues(v: string): { errors: Issue[]; warnings: Issue[] } {
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
-  if (!Object.hasOwn(SOATO_REGIONS, v[0])) {
+  if (!hasOwn(SOATO_REGIONS, v[0])) {
     errors.push({ code: 'REGION', message: `Первая цифра «${v[0]}» — не код области: 1–7`, position: 1 });
   } else if (/^0+$/.test(v.slice(1, 4)) && !/^0+$/.test(v.slice(4, 10))) {
     warnings.push({ code: 'HIERARCHY', message: 'Нижние уровни заполнены при нулевом коде района или города (позиции 2–4)', position: 2 });
@@ -99,7 +100,7 @@ export const soatoFields: FieldSpec[] = [
     label: 'Область',
     kind: 'select',
     options: Object.entries(SOATO_REGIONS).map(([value, label]) => ({ value, label: `${value} — ${label}` })),
-    check: (v) => (Object.hasOwn(SOATO_REGIONS, v) ? null : 'Выберите область из списка'),
+    check: (v) => (hasOwn(SOATO_REGIONS, v) ? null : 'Выберите область из списка'),
     random: (rng) => pick(rng, ['1', '2', '3', '4', '6', '7']),
   },
   {
@@ -107,7 +108,7 @@ export const soatoFields: FieldSpec[] = [
     label: 'Уровень объекта',
     kind: 'select',
     options: Object.entries(SOATO_LEVELS).map(([value, label]) => ({ value, label })),
-    check: (v) => (Object.hasOwn(SOATO_LEVELS, v) ? null : 'Выберите уровень из списка'),
+    check: (v) => (hasOwn(SOATO_LEVELS, v) ? null : 'Выберите уровень из списка'),
     random: (rng) => pick(rng, Object.keys(SOATO_LEVELS)),
   },
 ];

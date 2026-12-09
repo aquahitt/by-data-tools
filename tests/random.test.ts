@@ -1,5 +1,6 @@
+import { cryptoRng } from '../src/runtimeRandom';
 import { describe, expect, it } from 'vitest';
-import { cryptoRng, mulberry32, pad, pick, randInt } from '../src/core/random';
+import { mulberry32, pad, pick, randInt } from '../src/core/random';
 
 describe('random helpers', () => {
   it('mulberry32 is deterministic per seed and in [0,1)', () => {

@@ -1,3 +1,4 @@
+import { hasOwn } from '../core/own';
 import { resolveFields } from '../core/fields';
 import { luhnCheckDigit, luhnValid } from '../core/luhn';
 import { pad, pick, randInt } from '../core/random';
@@ -106,7 +107,7 @@ function parse(input: string): ParsedField[] | null {
     },
     { label: 'Запись группами', value: grouped(v) },
   ];
-  if (Object.hasOwn(TEST_CARDS, v)) rows.push({ label: 'Известная тестовая карта', value: TEST_CARDS[v] });
+  if (hasOwn(TEST_CARDS, v)) rows.push({ label: 'Известная тестовая карта', value: TEST_CARDS[v] });
   return rows;
 }
 
@@ -126,7 +127,7 @@ const fields: FieldSpec[] = [
     label: 'Платёжная система',
     kind: 'select',
     options: Object.entries(GENERATED).map(([value, s]) => ({ value, label: s.name })),
-    check: (v) => (Object.hasOwn(GENERATED, v) ? null : 'Выберите платёжную систему из списка'),
+    check: (v) => (hasOwn(GENERATED, v) ? null : 'Выберите платёжную систему из списка'),
     random: (rng) => pick(rng, Object.keys(GENERATED)),
   },
   {

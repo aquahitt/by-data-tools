@@ -1,3 +1,5 @@
+import { localTodayUtc } from '../core/date';
+import { hasOwn } from '../core/own';
 import { checkDigit731 } from '../core/checkDigit';
 import { resolveFields } from '../core/fields';
 import { normalize } from '../core/normalize';
@@ -33,14 +35,8 @@ function isValidDate(year: number, month: number, day: number): boolean {
   return t.getUTCFullYear() === year && t.getUTCMonth() === month - 1 && t.getUTCDate() === day;
 }
 
-/** Today's calendar date in the user's time zone, as a UTC midnight timestamp. */
-function todayUtc(): number {
-  const now = new Date();
-  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-function isFuture(year: number, month: number, day: number): boolean {
-  return Date.UTC(year, month - 1, day) > todayUtc();
+function isFuture(year: number, month: number, day: number, referenceDate: number): boolean {
+  return Date.UTC(year, month - 1, day) > referenceDate;
 }
 
 /** Digit 1: odd = male, even = female; 1-2 XIX, 3-4 XX, 5-6 XXI century. */
@@ -55,17 +51,17 @@ function parseRuDate(v: string): { day: number; month: number; year: number } | 
   return m ? { day: Number(m[1]), month: Number(m[2]), year: Number(m[3]) } : null;
 }
 
-function checkBirthDate(v: string): string | null {
+function checkBirthDate(v: string, referenceDate = localTodayUtc()): string | null {
   const d = parseRuDate(v);
   if (!d || !isValidDate(d.year, d.month, d.day)) return 'Дата в формате ДД.ММ.ГГГГ, должна существовать';
   if (d.year < MIN_YEAR || d.year > MAX_YEAR) return 'Год от 1800 до 2099';
-  if (isFuture(d.year, d.month, d.day)) return 'Дата рождения не может быть в будущем';
+  if (isFuture(d.year, d.month, d.day, referenceDate)) return 'Дата рождения не может быть в будущем';
   return null;
 }
 
-function randomBirthDate(rng: Rng): string {
+function randomBirthDate(rng: Rng, _context?: Record<string, string>, referenceDate = localTodayUtc()): string {
   const start = Date.UTC(1900, 0, 1);
-  const days = Math.floor((todayUtc() - start) / DAY_MS);
+  const days = Math.floor((referenceDate - start) / DAY_MS);
   const t = new Date(start + randInt(rng, 0, days) * DAY_MS);
   return `${pad(t.getUTCDate(), 2)}.${pad(t.getUTCMonth() + 1, 2)}.${t.getUTCFullYear()}`;
 }
@@ -95,7 +91,7 @@ const fields: FieldSpec[] = [
     label: 'Регион',
     kind: 'select',
     options: options(REGIONS),
-    check: (v) => (Object.hasOwn(REGIONS, v) ? null : 'Выберите регион из списка'),
+    check: (v) => (hasOwn(REGIONS, v) ? null : 'Выберите регион из списка'),
     random: (rng) => pick(rng, Object.keys(REGIONS)),
   },
   {
@@ -111,12 +107,12 @@ const fields: FieldSpec[] = [
     label: 'Статус',
     kind: 'select',
     options: options(STATUSES),
-    check: (v) => (Object.hasOwn(STATUSES, v) ? null : 'Выберите статус из списка'),
+    check: (v) => (hasOwn(STATUSES, v) ? null : 'Выберите статус из списка'),
     random: (rng) => pick(rng, Object.keys(STATUSES)),
   },
 ];
 
-function validate(input: string): ValidationResult {
+function validate(input: string, referenceDate = localTodayUtc()): ValidationResult {
   const n = normalize(input);
   const errors: Issue[] = [...n.errors];
   const warnings: Issue[] = [...n.warnings];
@@ -133,15 +129,15 @@ function validate(input: string): ValidationResult {
       const shown = `${v.slice(1, 3)}.${v.slice(3, 5)}.${year}`;
       if (!isValidDate(year, month, day)) {
         errors.push({ code: 'DATE', message: `Несуществующая дата рождения ${shown}`, position: 2 });
-      } else if (isFuture(year, month, day)) {
+      } else if (isFuture(year, month, day, referenceDate)) {
         errors.push({ code: 'FUTURE_DATE', message: `Дата рождения ${shown} в будущем`, position: 2 });
       }
     }
-    if (!Object.hasOwn(REGIONS, v[7])) {
+    if (!hasOwn(REGIONS, v[7])) {
       errors.push({ code: 'REGION', message: `Неизвестный код региона «${v[7]}»`, position: 8 });
     }
     const status = v.slice(11, 13);
-    if (!Object.hasOwn(STATUSES, status)) {
+    if (!hasOwn(STATUSES, status)) {
       errors.push({ code: 'STATUS', message: `Неизвестный код статуса «${status}»`, position: 12 });
     }
     const expected = checkDigit731(v.slice(0, 13));
@@ -181,8 +177,8 @@ function parse(input: string): ParsedField[] | null {
   ];
 }
 
-function generate(partial: Record<string, string>, rng: Rng): GenerateResult {
-  const { values, fieldErrors } = resolveFields(fields, partial, rng);
+function generate(partial: Record<string, string>, rng: Rng, referenceDate = localTodayUtc()): GenerateResult {
+  const { values, fieldErrors } = resolveFields(fields, partial, rng, referenceDate);
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   const d = parseRuDate(values.birthDate)!;
   const centuryIndex = Math.floor((d.year - MIN_YEAR) / 100);
