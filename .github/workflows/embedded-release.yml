@@ -42,11 +42,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh api -H 'X-GitHub-Api-Version: 2026-03-10' \
-              "repos/$GITHUB_REPOSITORY/immutable-releases" --jq '.enabled' | grep -qx true; then
-            echo 'Enable immutable releases in the repository settings before publishing.' >&2
-            exit 1
-          fi
+          # The Actions token cannot read the repository's release immutability setting.
+          # Verify the published release below, before the Pages mirror can run.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release download "$GITHUB_REF_NAME" --pattern by-data-tools.js \
               --pattern by-data-tools.js.sha256 --pattern manifest.json \
