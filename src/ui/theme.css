@@ -211,3 +211,17 @@ a.nav-item:focus-visible { outline: 2px solid var(--md-sys-color-primary); outli
 .bulk-ok md-icon { color: var(--app-success); }
 .bulk-warning md-icon { color: var(--app-warning); }
 .bulk-error md-icon { color: var(--md-sys-color-error); }
+
+.dataset-editor, .dataset-fields input:not([type="checkbox"]), .dataset-fields select {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+}
+.dataset-editor { font-family: ui-monospace, monospace; resize: vertical; }
+.dataset-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-block: 12px; }
+.dataset-fields label { min-width: 0; }

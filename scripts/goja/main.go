@@ -47,6 +47,10 @@ func main() {
 			});
 			var bulk = api.generate('persona.test', { count: 5 }, { seed: 1 });
 			if (!bulk.ok || !api.validate('persona.test', bulk.value).valid) throw new Error('persona.test bulk');
+			var cases = api.cases('unp.organization', {seed: 42});
+			if (!cases.some(function (item) {return item.kind === 'checksum' && !item.valid;})) throw new Error('negative cases');
+			var data = api.dataset([{key: 'id', generator: 'personal-number.modern', unique: true}], {count: 100, seed: 42});
+			if (data.length !== 100 || new Set(data.map(function (row) {return row.id;})).size !== 100) throw new Error('dataset');
 			return api.version + ': ' + manifest.generators.length + ' generators';
 		})();
 	`)

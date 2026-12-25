@@ -51,6 +51,10 @@ export function checkRecord(kind: RecordKind, row: DataRecord, referenceDate: nu
       const iban = check('iban', ibanBy);
       if (!row.address.startsWith(postal + ', ') || !row.address.includes(row.region)) fail('address', 'Адрес расходится с индексом или областью');
       if (kind === 'persona') {
+        if (row.documentType !== undefined && !['1996', 'biometric', 'id-card', 'residence-permit'].includes(row.documentType)) fail('documentType', 'Неизвестный тип документа');
+        if (row.numberFormat !== undefined && row.numberFormat !== (row.personalNumber.startsWith('7') ? 'modern' : 'legacy')) fail('numberFormat', 'Формат расходится с номером');
+        if (row.status !== undefined && (!['PB', 'BA', 'BI'].includes(row.status) || (row.status !== 'PB') !== (row.documentType === 'residence-permit'))) fail('status', 'Статус расходится с документом');
+        if (row.status !== undefined && !row.personalNumber.startsWith('7') && row.personalNumber.slice(11, 13) !== row.status) fail('status', 'Статус расходится с личным номером');
         const number = check('personalNumber', row.personalNumber.startsWith('7') ? modern : legacy);
         const birth = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(row.birthDate);
         const timestamp = birth ? Date.UTC(+birth[3], +birth[2] - 1, +birth[1]) : NaN;

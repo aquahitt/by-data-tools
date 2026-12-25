@@ -1,3 +1,6 @@
+import { casesFor } from '../formats/qaCases';
+import { mulberry32 } from '../core/random';
+import { requireReferenceDate } from '../core/date';
 import { batch } from '../core/batch';
 import { csvCell } from '../core/csv';
 import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
@@ -34,11 +37,15 @@ export function mountGeneratePanel(
   });
   count.classList.add('count-field');
   const unique = el('input', { type: 'checkbox', 'aria-label': 'Только уникальные значения' });
+  const seed = el('md-outlined-text-field', { label: 'Seed (необязательно)', type: 'number', autocomplete: 'off' });
+  const reference = el('md-outlined-text-field', { label: 'Дата отсчёта (ГГГГ-ММ-ДД)', autocomplete: 'off' });
+  const casesButton = el('md-outlined-button', {}, 'Тест-кейсы');
   const output = el('div', { class: 'output', 'aria-live': 'polite' });
   root.append(
     el('p', { class: 'help' }, help),
     fieldsBox,
-    el('div', { class: 'actions' }, generateButton, randomButton, count, el('label', {}, unique, ' Уникальные')),
+    el('div', { class: 'actions' }, generateButton, randomButton, casesButton, count, el('label', {}, unique, ' Уникальные')),
+    el('div', { class: 'fields' }, seed, reference),
     output,
   );
 
@@ -99,11 +106,11 @@ export function mountGeneratePanel(
   }
 
   /** Several values at once: one per line, or a table of spellings when the format gives variants. */
-  function runList(partial: Record<string, string>, n: number): void {
+  function runList(partial: Record<string, string>, n: number, random: Rng, date: number): void {
     const ok: Extract<ReturnType<FormatModule['generate']>, { ok: true }>[] = [];
     try {
       ok.push(...batch(n, () => {
-        const result = format!.generate(partial, rng);
+        const result = format!.generate(partial, random, date);
         if (!result.ok) {
           showErrors(result.fieldErrors);
           throw new Error(Object.values(result.fieldErrors).join('; '));
@@ -153,11 +160,16 @@ export function mountGeneratePanel(
     }
     count.error = false;
     count.errorText = '';
+    let date: number;
+    const chosenSeed = seed.value === '' ? undefined : Number(seed.value);
+    try { date = requireReferenceDate(reference.value || undefined, chosenSeed); }
+    catch (error) { output.append(el('p', { class: 'status error' }, String(error))); return; }
+    const random = chosenSeed === undefined ? rng : mulberry32(chosenSeed);
     if (n > 1) {
-      runList(partial, n);
+      runList(partial, n, random, date);
       return;
     }
-    const r = format.generate(partial, rng);
+    const r = format.generate(partial, random, date);
     if (!r.ok) {
       showErrors(r.fieldErrors);
       return;
@@ -178,6 +190,28 @@ export function mountGeneratePanel(
       output.append(el('table', { class: 'parsed variants' }, el('tbody', {}, ...rows)));
     }
   }
+
+  casesButton.addEventListener('click', () => {
+    if (!format) return;
+    output.replaceChildren();
+    try {
+      const partial = Object.fromEntries([...controls].map(([key, control]) => [key, control.value]));
+      const chosenSeed = seed.value === '' ? undefined : Number(seed.value);
+      const date = requireReferenceDate(reference.value || undefined, chosenSeed);
+      const result = format.generate(partial, chosenSeed === undefined ? rng : mulberry32(chosenSeed), date);
+      if (!result.ok) throw new Error(Object.values(result.fieldErrors).join('; '));
+      const cases = casesFor(format, result.value, date);
+      output.append(copyButton('Копировать JSON', () => JSON.stringify(cases, null, 2)),
+        copyButton('Копировать CSV', () => ['Сценарий;Значение;Валиден;Ошибки', ...cases.map((item) =>
+          [item.label, item.value, String(item.valid), [...item.errors, ...item.warnings].map((issue) => issue.code).join(', ')].map(csvCell).join(';'))].join('\r\n')),
+        el('div', { class: 'table-scroll', tabindex: '0' }, el('table', { class: 'persona-table' },
+          el('thead', {}, el('tr', {}, ...['Сценарий', 'Значение', 'Ожидаемый результат'].map((label) => el('th', { scope: 'col' }, label)))),
+          el('tbody', {}, ...cases.map((item) => el('tr', {}, el('td', {}, item.label), el('td', {}, item.value || '(пусто)'),
+            el('td', {}, item.valid ? 'Валиден' + (item.warnings.length ? ' с предупреждениями' : '') : item.errors.map((issue) => issue.code).join(', '))))))));
+    } catch (error) {
+      output.append(el('p', { class: 'status error' }, error instanceof Error ? error.message : String(error)));
+    }
+  });
 
   generateButton.addEventListener('click', () =>
     run(Object.fromEntries([...controls].map(([key, control]) => [key, control.value]))),

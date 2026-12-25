@@ -16,6 +16,7 @@ import { PERSONA_SET } from './formats/persona';
 import { DEFAULT_TOOL_ID, findTool, type Tool, TOOLS, toolsByCategory } from './tools';
 import { persistFormat, readStoredFormats, resolveFormatId } from './ui/formatState';
 import { mdIcon } from './ui/icons';
+import { mountDatasetPage } from './ui/datasetPage';
 import { mountRecordsPage } from './ui/recordsPage';
 import { resolveRoute } from './ui/router';
 import { mountSidebar } from './ui/sidebar';
@@ -38,7 +39,8 @@ function show(): void {
     if (current?.toolId === tool.id) return;
     const firstRender = current === null;
     container.replaceChildren();
-    mountRecordsPage(container, { persona: PERSONA_SET, organization: ORGANIZATION_SET, address: ADDRESS_SET }[tool.page], tool.id);
+    if (tool.page === 'dataset') mountDatasetPage(container);
+    else mountRecordsPage(container, { persona: PERSONA_SET, organization: ORGANIZATION_SET, address: ADDRESS_SET }[tool.page], tool.id);
     current = { toolId: tool.id, page: null };
     showTitle(tool, firstRender);
     return;

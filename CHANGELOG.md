@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- Positive and negative QA cases with actual validation results and diagnostic codes.
+- Dataset builder with field aliases, fixed values, unique columns, shared record projections, and JSON/CSV/XLSX export.
+- Persona filters for age, birth date, region, document type, citizenship status, and identification-number format.
+- Seed and reference-date controls in the web interface and verified checksum correction suggestions.
+- Dataset and QA cases APIs in npm and goja.
+
+
 ## 0.2.1
 
 ### Fixed

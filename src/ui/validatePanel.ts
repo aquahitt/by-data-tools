@@ -1,4 +1,5 @@
 import type { FormatId, FormatModule, Issue, ValidationResult } from '../core/types';
+import { proposeChecksumRepair } from '../formats/qaCases';
 import { suggestOtherFormat } from '../formats';
 import { el } from './dom';
 import { mdIcon } from './icons';
@@ -74,6 +75,12 @@ export function mountValidatePanel(root: HTMLElement, options: ValidatePanelOpti
         ? `Похоже на формат «${other.title}».`
         : `По виду это формат «${other.title}», но и там не сходится контрольная цифра — возможно, опечатка.`;
       result.append(el('p', { class: 'hint' }, text, switchButton));
+    }
+    const corrected = proposeChecksumRepair(format, input);
+    if (corrected !== null) {
+      const apply = el('md-outlined-button', {}, 'Исправить контрольную цифру');
+      apply.addEventListener('click', () => { field.value = corrected; render(corrected); });
+      result.append(el('p', { class: 'hint' }, 'Предлагаемое значение: ' + corrected, apply));
     }
     const parsed = format.parse(input);
     if (parsed) {

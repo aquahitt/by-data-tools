@@ -30,7 +30,7 @@ declare namespace ByDataTools {
     official: boolean;
     notice: string;
     realistic: boolean;
-    verification: { level: 'format' | 'normative' | 'consistency'; directoryDate: string | null };
+    verification: { level: 'format' | 'normative' | 'consistency'; directoryDate: string | null; source: string };
     fields: {
       key: string;
       label: string;
@@ -53,4 +53,16 @@ declare namespace ByDataTools {
   function generate(id: string, params: Params, opts?: GenerateOptions): Success | BulkSuccess | Failure;
   function validate(id: string, value: Value | Value[], opts?: DateOptions): ValidationResult;
   function parse(id: string, value: Value): ParsedField[] | null;
+  interface QaCase { kind: string; label: string; value: string; valid: boolean; errors: Issue[]; warnings: Issue[] }
+  interface DatasetColumn {
+    key: string;
+    generator?: string;
+    value?: Value | number | boolean | null;
+    params?: Record<string, string | number>;
+    unique?: boolean;
+    group?: string;
+    field?: string;
+  }
+  function cases(section: string, opts?: DateOptions & { format?: string; seed?: number; fields?: Record<string, string> }): QaCase[];
+  function dataset(schema: DatasetColumn[], opts?: GenerateOptions & { count?: number }): Record<string, Value | number | boolean | null>[];
 }

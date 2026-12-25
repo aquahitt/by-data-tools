@@ -33,7 +33,8 @@ export type CategoryId =
   | 'goods'
   | 'transport'
   | 'addresses'
-  | 'contacts';
+  | 'contacts'
+  | 'testing';
 
 export interface Category {
   id: CategoryId;
@@ -47,7 +48,7 @@ export interface Tool {
   inputLabel: string;
   formats: FormatModule[];
   /** A section with its own page instead of the validate / generate cards. */
-  page?: 'persona' | 'organization' | 'address';
+  page?: 'persona' | 'organization' | 'address' | 'dataset';
   texts?: ToolTexts;
 }
 
@@ -65,6 +66,7 @@ const RANDOM_ONLY = 'Пустые поля заполняются случайн
 const CODE: ToolTexts = { status: masculine('Код'), generateHelp: RANDOM_ONLY };
 
 export const CATEGORIES: Category[] = [
+  { id: 'testing', title: 'Тестирование' },
   { id: 'documents', title: 'Документы' },
   { id: 'people', title: 'Люди' },
   { id: 'organizations', title: 'Организации' },
@@ -76,6 +78,7 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const TOOLS: Tool[] = [
+  { id: 'dataset', title: 'Конструктор наборов', category: 'testing', inputLabel: '', formats: [], page: 'dataset' },
   {
     id: 'personal-number',
     title: 'Идентификационный номер',

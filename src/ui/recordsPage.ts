@@ -1,3 +1,5 @@
+import { requireReferenceDate } from '../core/date';
+import { mulberry32 } from '../core/random';
 import { batch } from '../core/batch';
 import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
 import type { MdOutlinedTextField } from '@material/web/textfield/outlined-text-field.js';
@@ -18,7 +20,8 @@ function select(label: string, options: [string, string][]): MdOutlinedSelect {
 
 /** Generator-only section: a set of consistent records, shown as a table and copied as JSON or CSV. */
 export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, rng: Rng = cryptoRng): void {
-  const filters = set.filters.map((f) => ({ key: f.key, control: select(f.label, f.options) }));
+  const filters = set.filters.map((f) => ({ key: f.key, control: f.options.length
+    ? select(f.label, f.options) : el('md-outlined-text-field', { label: f.label, autocomplete: 'off' }) }));
   const count: MdOutlinedTextField = el('md-outlined-text-field', {
     label: `Количество (1–${MAX})`,
     value: '1',
@@ -27,6 +30,8 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
     max: String(MAX),
     autocomplete: 'off',
   });
+  const seed = el('md-outlined-text-field', { label: 'Seed (необязательно)', type: 'number', autocomplete: 'off' });
+  const reference = el('md-outlined-text-field', { label: 'Дата отсчёта (ГГГГ-ММ-ДД)', autocomplete: 'off' });
   const unique = el('input', { type: 'checkbox' });
   const button = el('md-filled-button', {}, 'Сгенерировать');
   const output = el('div', { class: 'persona-output', 'aria-live': 'polite' });
@@ -37,7 +42,7 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
       'section',
       { class: 'card', 'aria-labelledby': `${id}-generate` },
       el('h2', { id: `${id}-generate` }, 'Генерация'),
-      el('div', { class: 'fields' }, ...filters.map((f) => f.control), count),
+      el('div', { class: 'fields' }, ...filters.map((f) => f.control), count, seed, reference),
       el('div', { class: 'actions' }, button, el('label', {}, unique, ' Уникальные')),
       output,
     ),
@@ -53,14 +58,16 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
   }
 
   function render(): void {
-    const head = el('tr', {}, ...set.fields.map((f) => el('th', { scope: 'col' }, f.label)));
-    const body = rows.map((r) => el('tr', {}, ...set.fields.map((f) => el('td', {}, r[f.key] ?? ''))));
+    const profileFields = [{ key: 'documentType', label: 'Тип документа' }, { key: 'numberFormat', label: 'Формат номера' }, { key: 'status', label: 'Статус' }, { key: 'age', label: 'Возраст' }];
+    const fields = rows.some((row) => row.documentType) ? [...set.fields, ...profileFields] : set.fields;
+    const head = el('tr', {}, ...fields.map((f) => el('th', { scope: 'col' }, f.label)));
+    const body = rows.map((r) => el('tr', {}, ...fields.map((f) => el('td', {}, r[f.key] ?? ''))));
     output.replaceChildren(
       el(
         'div',
         { class: 'actions' },
         copyButton('Копировать JSON', () => toJson(rows)),
-        copyButton('Копировать CSV', () => toCsv(set.fields, rows)),
+        copyButton('Копировать CSV', () => toCsv(fields, rows)),
       ),
       el(
         'div',
@@ -81,7 +88,10 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
     count.errorText = '';
     const chosen = Object.fromEntries(filters.map((f) => [f.key, f.control.value]));
     try {
-      rows = batch(n, () => set.generate(rng, chosen), unique.checked ? (row) => row.personalNumber ?? row.unp ?? row.full : undefined);
+      const chosenSeed = seed.value === '' ? undefined : Number(seed.value);
+      const date = requireReferenceDate(reference.value || undefined, chosenSeed);
+      const random = chosenSeed === undefined ? rng : mulberry32(chosenSeed);
+      rows = batch(n, () => set.generate(random, chosen, date), unique.checked ? (row) => row.personalNumber ?? row.unp ?? row.full : undefined);
       render();
     } catch (error) {
       output.replaceChildren(el('p', { class: 'status error' }, error instanceof Error ? error.message : String(error)));

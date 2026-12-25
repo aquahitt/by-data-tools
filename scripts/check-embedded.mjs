@@ -81,6 +81,14 @@ assert.equal(api.generate('name.be', { language: 'ru' }, { seed: 1 }).ok, false)
 assert.throws(() => api.validate('unknown', ''), /Unknown generator/);
 assert.throws(() => api.generate('phone.mobile', [], { seed: 1 }), /params/);
 
+const cases = api.cases('unp.organization', { seed: 42 });
+assert.ok(cases.some(({ kind, valid }) => kind === 'checksum' && !valid));
+const schema = [{ key: 'id', generator: 'personal-number.modern', unique: true }, { key: 'country', value: 'BY' }];
+const rows = api.dataset(schema, { count: 100, seed: 42 });
+assert.equal(new Set(rows.map(({ id }) => id)).size, 100);
+assert.equal(JSON.stringify(rows), JSON.stringify(api.dataset(schema, { count: 100, seed: 42 })));
+const profile = api.generate('persona.test', { age: 12, documentType: 'id-card', numberFormat: 'modern' }, { seed: 1 });
+assert.ok(profile.ok && profile.value.age === '12' && api.validate('persona.test', profile.value).valid);
 vm.runInContext('Math.random = () => 0.5', context);
 assert.equal(JSON.stringify(api.generate('phone.mobile')), JSON.stringify(api.generate('phone.mobile', {}, { rng: () => 0.5 })));
 console.log(`ByDataTools ${api.version}: ${manifest.generators.length} generators, ${Buffer.byteLength(source)} bytes`);

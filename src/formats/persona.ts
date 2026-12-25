@@ -6,15 +6,18 @@ import { randomAddress } from './address';
 import { generateSandboxCard } from './card';
 import { randomMailbox } from './email';
 import { ibanBy } from './iban';
-import { legacy } from './legacy';
+import { legacy, STATUSES } from './legacy';
 import { type Gender, randomNameForms } from './names';
+import { passportBiometric } from './passportBiometric';
+import { idCard, residencePermit } from './idDocuments';
+import { modern } from './modern';
 import { passport1996 } from './passport1996';
 import { phoneMobile } from './phone';
 import type { RecordSet } from './records';
 
 // A consistent test person: name in Russian and Belarusian spelling; sex and birth date match the identification
 // number, the region letter of that number matches the passport series, the address and the postal code.
-// Emails are on a reserved domain; card numbers are unissued.
+// Emails are on a reserved domain; cards are published sandbox numbers.
 
 // Region letter of the pre-2012 identification number → 1996-model passport series and region name.
 const REGION_LINKS: Record<string, { series: string; region: string }> = {
@@ -66,15 +69,40 @@ function value(r: ReturnType<typeof legacy.generate>): string {
   return r.value;
 }
 
-export function generatePersona(rng: Rng, options: { gender?: Gender; referenceDate?: number; generateCard?: (rng: Rng) => string } = {}): Persona {
+export interface PersonaOptions {
+  gender?: Gender;
+  referenceDate?: number;
+  generateCard?: (rng: Rng) => string;
+  birthDate?: string;
+  region?: string;
+  documentType?: string;
+  numberFormat?: string;
+  status?: string;
+  age?: string;
+}
+
+export function generatePersona(rng: Rng, options: PersonaOptions = {}): Persona {
   const referenceDate = options.referenceDate ?? localTodayUtc();
   const gender = options.gender ?? pick(rng, ['M', 'F'] as const);
   const { ru, be } = randomNameForms(rng, gender);
   // Documents take the Latin spelling from the Belarusian form (ICAO, as in issued passports).
   const latinLast = transliterate(be[0], 'be', 'icao');
   const latinFirst = transliterate(be[1], 'be', 'icao');
-  const birthDate = randomAdultBirthDate(rng, referenceDate);
-  const regionLetter = pick(rng, Object.keys(REGION_LINKS));
+  const birthDate = options.birthDate || (options.age ? birthDateForAge(rng, Number(options.age), referenceDate) : randomAdultBirthDate(rng, referenceDate));
+  const regionLetter = options.region
+    ? Object.keys(REGION_LINKS).find((key) => REGION_LINKS[key].region === options.region)
+    : pick(rng, Object.keys(REGION_LINKS));
+  if (!regionLetter) throw new Error('Неизвестная область');
+  if (legacy.fields.find((field) => field.key === 'birthDate')!.check(birthDate, referenceDate)) throw new Error('Некорректная дата рождения');
+  const status = options.status || 'PB';
+  const documentType = options.documentType || (status === 'PB' ? '1996' : 'residence-permit');
+  const numberFormat = options.numberFormat || 'legacy';
+  if (options.age !== undefined && options.age !== '' && (!/^\d{1,3}$/.test(options.age) || Number(options.age) > 120)) throw new Error('Возраст от 0 до 120');
+  if (status !== 'PB' && (documentType !== 'residence-permit' || numberFormat !== 'legacy')) throw new Error('Для иностранца или лица без гражданства выберите ВНЖ и старый формат номера');
+  if (status === 'PB' && documentType === 'residence-permit') throw new Error('Для гражданина Беларуси выберите паспорт или ID-карту');
+  if (options.age && options.birthDate && ageAt(birthDate, referenceDate) !== Number(options.age)) throw new Error('Возраст расходится с датой рождения');
+  const documentFormat = { '1996': passport1996, biometric: passportBiometric, 'id-card': idCard, 'residence-permit': residencePermit }[documentType];
+  if (!documentFormat || !['legacy', 'modern'].includes(numberFormat) || !(status in STATUSES)) throw new Error('Неизвестный профиль');
   const link = REGION_LINKS[regionLetter];
   const address = randomAddress(rng, link.region, { flat: true });
   return {
@@ -87,8 +115,8 @@ export function generatePersona(rng: Rng, options: { gender?: Gender; referenceD
     latinName: `${latinLast} ${latinFirst}`,
     gender: gender === 'M' ? 'мужской' : 'женский',
     birthDate,
-    personalNumber: value(legacy.generate({ gender, birthDate, region: regionLetter, status: 'PB' }, rng, referenceDate)),
-    passport: value(passport1996.generate({ series: link.series }, rng)),
+    personalNumber: value(numberFormat === 'modern' ? modern.generate({}, rng) : legacy.generate({ gender, birthDate, region: regionLetter, status }, rng, referenceDate)),
+    passport: value(documentFormat.generate(documentType === '1996' ? { series: link.series } : {}, rng)),
     phone: value(phoneMobile.generate({}, rng)),
     email: `${randomMailbox(rng, latinFirst, latinLast)}@example.com`,
     region: link.region,
@@ -96,7 +124,26 @@ export function generatePersona(rng: Rng, options: { gender?: Gender; referenceD
     address: address.full,
     iban: value(ibanBy.generate({ balance: '3014' }, rng)),
     card: options.generateCard?.(rng) ?? generateSandboxCard(rng),
+    ...(options.birthDate || options.region || options.documentType || options.numberFormat || options.status || options.age
+      ? { documentType, numberFormat, status, age: String(ageAt(birthDate, referenceDate)) } : {}),
   };
+}
+
+function ageAt(birthDate: string, referenceDate: number): number {
+  const [day, month, year] = birthDate.split('.').map(Number);
+  const now = new Date(referenceDate);
+  return now.getUTCFullYear() - year -
+    (now.getUTCMonth() + 1 < month || (now.getUTCMonth() + 1 === month && now.getUTCDate() < day) ? 1 : 0);
+}
+
+function birthDateForAge(rng: Rng, age: number, referenceDate: number): string {
+  if (!Number.isInteger(age) || age < 0 || age > 120) throw new Error('Возраст от 0 до 120');
+  const now = new Date(referenceDate);
+  const year = now.getUTCFullYear() - age;
+  const month = now.getUTCMonth(), day = now.getUTCDate();
+  const cutoff = (y: number) => Date.UTC(y, month, Math.min(day, new Date(Date.UTC(y, month + 1, 0)).getUTCDate()));
+  const date = new Date(cutoff(year - 1) + DAY_MS + randInt(rng, 0, Math.round((cutoff(year) - cutoff(year - 1)) / DAY_MS) - 1) * DAY_MS);
+  return `${pad(date.getUTCDate(), 2)}.${pad(date.getUTCMonth() + 1, 2)}.${date.getUTCFullYear()}`;
 }
 
 export const PERSONA_SET: RecordSet = {
@@ -111,7 +158,13 @@ export const PERSONA_SET: RecordSet = {
         ['F', 'Женский'],
       ],
     },
+    { key: 'region', label: 'Область', options: Object.values(REGION_LINKS).map(({ region }) => [region, region]) },
+    { key: 'documentType', label: 'Документ', options: [['1996', 'Паспорт 1996'], ['biometric', 'Биометрический паспорт'], ['id-card', 'ID-карта'], ['residence-permit', 'ВНЖ']] },
+    { key: 'numberFormat', label: 'Личный номер', options: [['legacy', 'До 2012'], ['modern', '2012+']] },
+    { key: 'status', label: 'Гражданство', options: Object.entries(STATUSES) },
+    { key: 'age', label: 'Возраст (0–120)', options: [] },
+    { key: 'birthDate', label: 'Дата рождения (ДД.ММ.ГГГГ)', options: [] },
   ],
   fields: PERSONA_FIELDS,
-  generate: (rng, filters, referenceDate) => generatePersona(rng, { gender: (filters.gender || undefined) as Gender | undefined, referenceDate }),
+  generate: (rng, filters, referenceDate) => generatePersona(rng, { ...filters, gender: (filters.gender || undefined) as Gender | undefined, referenceDate }),
 };

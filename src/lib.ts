@@ -115,7 +115,7 @@ export function generateRecords(kind: RecordKind, options: RecordOptions = {}): 
   for (const [key, value] of Object.entries(filters)) {
     const filter = set.filters.find((f) => f.key === key);
     if (!filter) throw new Error(`Unknown filter "${key}" for "${kind}". Known: ${set.filters.map((f) => f.key).join(', ')}`);
-    if (!filter.options.some(([v]) => v === value)) {
+    if (value && filter.options.length && !filter.options.some(([v]) => v === value)) {
       throw new Error(`Unknown ${key} "${value}". Known: ${filter.options.map(([v]) => v).join(', ')}`);
     }
   }
@@ -134,3 +134,8 @@ export function validateRecord(kind: RecordKind, row: DataRecord, options: Forma
   recordSet(kind);
   return checkRecord(kind, row, requireReferenceDate(options.date));
 }
+
+export { generateQaCases as generateCases } from './formats/qaApi';
+export { generateDataset, datasetCsv } from './formats/dataset';
+export type { DatasetColumn, DatasetOptions, DatasetRow } from './formats/dataset';
+export type { QaCase } from './formats/qaCases';

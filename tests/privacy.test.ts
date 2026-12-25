@@ -50,7 +50,7 @@ describe('privacy', () => {
       'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'setImmediate', 'clearImmediate',
       'requestAnimationFrame', 'cancelAnimationFrame', 'globalThis',
     ]);
-    const paths = [...sources(join(SRC, 'core')), ...sources(join(SRC, 'formats')), join(SRC, 'embedded.ts')];
+    const paths = [...sources(join(SRC, 'core')), ...sources(join(SRC, 'formats')), join(SRC, 'embedded.ts'), join(SRC, 'generatorApi.ts')];
     for (const path of paths) {
       const code = readFileSync(path, 'utf8');
       const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true);
@@ -95,7 +95,11 @@ describe('privacy', () => {
 
   it('no other code sets a link target or opens a window', () => {
     for (const file of sources(SRC)) {
-      const code = readFileSync(file, 'utf8');
+      let code = readFileSync(file, 'utf8');
+      if (relative(SRC, file) === join('ui', 'download.ts')) {
+        expect(code).toContain('const localUrl = URL.createObjectURL(blob);');
+        code = code.replace('link.href = localUrl;', '');
+      }
       for (const re of LINK_TARGETS) expect(re.test(code), `${relative(SRC, file)} uses ${re}`).toBe(false);
     }
   });

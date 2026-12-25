@@ -52,7 +52,9 @@ ${bundle.code.trimEnd().split('\n').map((line) => line ? '    ' + line : '').joi
     list: function () { return load().list(); },
     generate: function (id, params, opts) { return load().generate(id, params, opts); },
     validate: function (id, value, opts) { return load().validate(id, value, opts); },
-    parse: function (id, value) { return load().parse(id, value); }
+    parse: function (id, value) { return load().parse(id, value); },
+    cases: function (section, opts) { return load().cases(section, opts); },
+    dataset: function (schema, opts) { return load().dataset(schema, opts); }
   };
 })();
 `;
