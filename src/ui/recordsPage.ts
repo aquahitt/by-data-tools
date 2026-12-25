@@ -1,3 +1,4 @@
+import { batch } from '../core/batch';
 import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
 import type { MdOutlinedTextField } from '@material/web/textfield/outlined-text-field.js';
 import { cryptoRng } from '../runtimeRandom';
@@ -26,6 +27,7 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
     max: String(MAX),
     autocomplete: 'off',
   });
+  const unique = el('input', { type: 'checkbox' });
   const button = el('md-filled-button', {}, 'Сгенерировать');
   const output = el('div', { class: 'persona-output', 'aria-live': 'polite' });
 
@@ -36,7 +38,7 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
       { class: 'card', 'aria-labelledby': `${id}-generate` },
       el('h2', { id: `${id}-generate` }, 'Генерация'),
       el('div', { class: 'fields' }, ...filters.map((f) => f.control), count),
-      el('div', { class: 'actions' }, button),
+      el('div', { class: 'actions' }, button, el('label', {}, unique, ' Уникальные')),
       output,
     ),
   );
@@ -78,8 +80,12 @@ export function mountRecordsPage(root: HTMLElement, set: RecordSet, id: string, 
     count.error = false;
     count.errorText = '';
     const chosen = Object.fromEntries(filters.map((f) => [f.key, f.control.value]));
-    rows = Array.from({ length: n }, () => set.generate(rng, chosen));
-    render();
+    try {
+      rows = batch(n, () => set.generate(rng, chosen), unique.checked ? (row) => row.personalNumber ?? row.unp ?? row.full : undefined);
+      render();
+    } catch (error) {
+      output.replaceChildren(el('p', { class: 'status error' }, error instanceof Error ? error.message : String(error)));
+    }
   }
 
   button.addEventListener('click', run);

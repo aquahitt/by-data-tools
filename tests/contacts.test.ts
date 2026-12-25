@@ -29,13 +29,13 @@ describe('email', () => {
     expect(email.parse('a@example.com')?.at(-1)?.label).toBe('Резервный домен');
   });
 
-  it('generates addresses on reserved domains unless a real one is chosen', () => {
+  it('generates addresses on reserved domains only', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const r = email.generate({}, mulberry32(seed));
       expect(r.ok && r.value).toMatch(/@(example\.com|example\.org|mail\.test)$/);
     }
     const real = email.generate({ domain: 'gmail.com' }, mulberry32(1));
-    expect(real.ok && real.hint).toContain('может принадлежать живому человеку');
+    expect(real.ok).toBe(false);
   });
 });
 

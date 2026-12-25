@@ -17,6 +17,7 @@ declare namespace ByDataTools {
     /** Takes precedence over seed. Must return a number in [0, 1). */
     rng?: () => number;
     seed?: number;
+    unique?: boolean;
   }
   type Params = Record<string, string | number | undefined>;
   type Failure = { ok: false; fieldErrors: Record<string, string> };
@@ -29,6 +30,7 @@ declare namespace ByDataTools {
     official: boolean;
     notice: string;
     realistic: boolean;
+    verification: { level: 'format' | 'normative' | 'consistency'; directoryDate: string | null };
     fields: {
       key: string;
       label: string;

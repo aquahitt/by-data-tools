@@ -1,3 +1,4 @@
+import { csvCell } from '../core/csv';
 import type { Rng } from '../core/types';
 
 // Generator-only sections (test person, organisation, address): a set of consistent values per row, shown as a
@@ -21,10 +22,9 @@ export interface RecordSet {
   filters: RecordFilter[];
   fields: RecordField[];
   /** `filters` holds the chosen option of each filter, '' for «Случайно». */
-  generate(rng: Rng, filters: Record<string, string>): DataRecord;
+  generate(rng: Rng, filters: Record<string, string>, referenceDate?: number): DataRecord;
 }
 
-const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 /** Semicolon-separated, as Excel with Russian regional settings expects; header row of Russian labels. */
 export function toCsv(fields: RecordField[], rows: DataRecord[]): string {

@@ -101,8 +101,8 @@ const fields: FieldSpec[] = [
     key: 'domain',
     label: 'Домен',
     kind: 'select',
-    options: Object.entries(DOMAINS).map(([value, label]) => ({ value, label })),
-    check: (v) => (checkAddress(`a@${v}`).errors.length === 0 ? null : 'Домен вида example.by'),
+    options: Object.entries(DOMAINS).filter(([value]) => isReservedDomain(value)).map(([value, label]) => ({ value, label })),
+    check: (v) => (checkAddress(`a@${v}`).errors.length === 0 && isReservedDomain(v) ? null : 'Используйте резервный домен'),
     // Only reserved domains at random: a real mailbox could belong to a real person.
     random: (rng) => pick(rng, ['example.com', 'example.org', 'mail.test']),
   },
@@ -120,11 +120,10 @@ function generate(partial: Record<string, string>, rng: Rng): GenerateResult {
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
   const person = randomPerson(rng, {});
   const value = `${randomMailbox(rng, person.latinFirst, person.latinLast)}@${values.domain}`;
-  const real = !isReservedDomain(values.domain);
   return {
     ok: true,
     value,
-    hint: real ? 'Домен реального сервиса: такой ящик может принадлежать живому человеку — не отправляйте на него письма' : 'Резервный домен: письма на него никому не доставляются',
+    hint: 'Резервный домен: письма на него никому не доставляются',
   };
 }
 

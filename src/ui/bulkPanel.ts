@@ -1,3 +1,4 @@
+import { csvCell } from '../core/csv';
 import type { MdOutlinedTextField } from '@material/web/textfield/outlined-text-field.js';
 import type { FormatModule } from '../core/types';
 import { el } from './dom';
@@ -28,7 +29,6 @@ export function checkLines(text: string, format: FormatModule): BulkRow[] {
     });
 }
 
-const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 export function bulkCsv(rows: BulkRow[]): string {
   const status = { ok: 'валиден', warning: 'валиден, есть предупреждения', error: 'невалиден' };

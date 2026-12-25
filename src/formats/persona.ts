@@ -3,7 +3,7 @@ import { pad, pick, randInt } from '../core/random';
 import { transliterate } from '../core/translit';
 import type { Rng } from '../core/types';
 import { randomAddress } from './address';
-import { card } from './card';
+import { generateSandboxCard } from './card';
 import { randomMailbox } from './email';
 import { ibanBy } from './iban';
 import { legacy } from './legacy';
@@ -95,13 +95,13 @@ export function generatePersona(rng: Rng, options: { gender?: Gender; referenceD
     postalCode: address.postalCode,
     address: address.full,
     iban: value(ibanBy.generate({ balance: '3014' }, rng)),
-    card: options.generateCard?.(rng) ?? value(card.generate({ scheme: pick(rng, ['belkart', 'visa', 'mastercard']) }, rng)),
+    card: options.generateCard?.(rng) ?? generateSandboxCard(rng),
   };
 }
 
 export const PERSONA_SET: RecordSet = {
   notice:
-    'Значения согласованы между собой: ФИО по-русски и по-белорусски, латиница — из белорусской формы, как в документах; пол и дата рождения — с идентификационным номером; область — с серией паспорта, адресом и индексом. Email — на резервном домене example.com, номера карт банками не выпущены. Только для тестов.',
+    'Значения согласованы между собой: ФИО по-русски и по-белорусски, латиница — из белорусской формы, как в документах; пол и дата рождения — с идентификационным номером; область — с серией паспорта, адресом и индексом. Email — на резервном домене example.com, карты из опубликованных тестовых наборов. Только для тестов.',
   filters: [
     {
       key: 'gender',
@@ -113,5 +113,5 @@ export const PERSONA_SET: RecordSet = {
     },
   ],
   fields: PERSONA_FIELDS,
-  generate: (rng, filters) => generatePersona(rng, { gender: (filters.gender || undefined) as Gender | undefined }),
+  generate: (rng, filters, referenceDate) => generatePersona(rng, { gender: (filters.gender || undefined) as Gender | undefined, referenceDate }),
 };

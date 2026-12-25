@@ -1,9 +1,9 @@
+import { batch } from './core/batch';
+import { requireReferenceDate } from './core/date';
+import { checkRecord, RECORD_SETS, type RecordKind } from './formats/recordValidation';
 import { mulberry32 } from './core/random';
 import { cryptoRng } from './runtimeRandom';
 import type { FormatModule, ParsedField, Rng, ValidationResult } from './core/types';
-import { ADDRESS_SET } from './formats/address';
-import { ORGANIZATION_SET } from './formats/organization';
-import { PERSONA_SET } from './formats/persona';
 import { type DataRecord, type RecordSet, toCsv } from './formats/records';
 import { TOOLS } from './tools';
 
@@ -16,6 +16,7 @@ export type { DataRecord } from './formats/records';
 export interface FormatOptions {
   /** Format id within the section, e.g. 'individual' for 'unp'. */
   format?: string;
+  date?: string;
 }
 
 export interface GenerateOptions extends FormatOptions {
@@ -23,19 +24,21 @@ export interface GenerateOptions extends FormatOptions {
   fields?: Record<string, string>;
   /** Same seed — same values, for reproducible test data. Without it values come from crypto.getRandomValues. */
   seed?: number;
+  unique?: boolean;
 }
 
-export type RecordKind = 'persona' | 'organization' | 'address';
+export type { RecordKind } from './formats/recordValidation';
 
 export interface RecordOptions {
   count?: number;
   seed?: number;
+  date?: string;
+  unique?: boolean;
   /** persona: { gender: 'M' | 'F' }; organization: { kind: 'org' | 'ip' }; address: { region: 'Минская' … }. */
   filters?: Record<string, string>;
 }
 
 const SECTIONS = new Map(TOOLS.filter((t) => t.formats.length > 0).map((t) => [t.id, t.formats]));
-const RECORD_SETS: Record<RecordKind, RecordSet> = { persona: PERSONA_SET, organization: ORGANIZATION_SET, address: ADDRESS_SET };
 
 /** Ids of sections with validation and generation, e.g. 'personal-number', 'unp', 'iban'. */
 export function sections(): string[] {
@@ -65,7 +68,7 @@ const rngFor = (seed?: number): Rng => (seed === undefined ? cryptoRng : mulberr
  */
 export function validate(section: string, value: string, options: FormatOptions = {}): ValidationResult & { format: string } {
   const formats = options.format === undefined ? formatsOf(section) : [formatOf(section, options.format)];
-  const results = formats.map((f) => ({ ...f.validate(value), format: f.id }));
+  const results = formats.map((f) => ({ ...f.validate(value, requireReferenceDate(options.date)), format: f.id }));
   return results.find((r) => r.valid) ?? results[0];
 }
 
@@ -78,8 +81,8 @@ export function parse(section: string, value: string, options: FormatOptions = {
   return formatOf(section, validate(section, value, options).format).parse(value);
 }
 
-function generateWith(format: FormatModule, fields: Record<string, string>, rng: Rng): string {
-  const result = format.generate(fields, rng);
+function generateWith(format: FormatModule, fields: Record<string, string>, rng: Rng, date: number): string {
+  const result = format.generate(fields, rng, date);
   if (!result.ok) {
     const errors = Object.entries(result.fieldErrors).map(([key, message]) => `${key}: ${message}`);
     throw new Error(`Cannot generate "${format.id}": ${errors.join('; ')}`);
@@ -89,13 +92,14 @@ function generateWith(format: FormatModule, fields: Record<string, string>, rng:
 
 /** A valid value; throws when a given field is invalid. */
 export function generate(section: string, options: GenerateOptions = {}): string {
-  return generateWith(formatOf(section, options.format), options.fields ?? {}, rngFor(options.seed));
+  return generateWith(formatOf(section, options.format), options.fields ?? {}, rngFor(options.seed), requireReferenceDate(options.date, options.seed));
 }
 
 export function generateMany(section: string, count: number, options: GenerateOptions = {}): string[] {
   const format = formatOf(section, options.format);
   const rng = rngFor(options.seed);
-  return Array.from({ length: count }, () => generateWith(format, options.fields ?? {}, rng));
+  const date = requireReferenceDate(options.date, options.seed);
+  return batch(count, () => generateWith(format, options.fields ?? {}, rng, date), options.unique ? (value) => value : undefined);
 }
 
 function recordSet(kind: RecordKind): RecordSet {
@@ -116,10 +120,17 @@ export function generateRecords(kind: RecordKind, options: RecordOptions = {}): 
     }
   }
   const rng = rngFor(options.seed);
-  return Array.from({ length: options.count ?? 1 }, () => set.generate(rng, filters));
+  const date = requireReferenceDate(options.date, options.seed);
+  const key = kind === 'persona' ? 'personalNumber' : kind === 'organization' ? 'unp' : 'full';
+  return batch(options.count ?? 1, () => set.generate(rng, filters, date), options.unique ? (row) => row[key] : undefined);
 }
 
 /** CSV with Russian column labels and `;`, as on the site (Excel with Russian regional settings opens it as is). */
 export function recordsToCsv(kind: RecordKind, rows: DataRecord[]): string {
   return toCsv(recordSet(kind).fields, rows);
+}
+
+export function validateRecord(kind: RecordKind, row: DataRecord, options: FormatOptions = {}): ValidationResult {
+  recordSet(kind);
+  return checkRecord(kind, row, requireReferenceDate(options.date));
 }

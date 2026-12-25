@@ -49,14 +49,11 @@ describe('card number', () => {
     });
   });
 
-  it('generates a Belkart number from a given BIN and refuses a BIN of another scheme', () => {
-    const r = card.generate({ scheme: 'belkart', bin: '911288' }, mulberry32(1));
-    expect(r.ok && r.value).toMatch(/^911288\d{10}$/);
-    expect(card.generate({ scheme: 'visa', bin: '9112' }, mulberry32(1))).toEqual({
-      ok: false,
-      fieldErrors: { bin: 'Такое начало номера не относится к Visa' },
-    });
-  });
+  it('generates only published sandbox cards and refuses arbitrary BINs', () => {
+    const r = card.generate({ scheme: 'visa' }, mulberry32(1));
+    expect(r.ok && r.value).toMatch(/^(4200000000000000|4005550000000019|4111111111111111)$/);
+    expect(card.generate({ scheme: 'belkart', bin: '911288' }, mulberry32(1)).ok).toBe(false);
+  });;
 });
 
 describe('BIC', () => {

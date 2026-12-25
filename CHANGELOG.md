@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1
+
+### Fixed
+
+- Shared sandbox-only card and reserved-domain email generation.
+- Reference dates for reproducible npm generation and cross-field record validation.
+- Bounded unique generation and spreadsheet-safe CSV export.
+- Validation level and known directory date metadata.
+
+
 ## 0.2.0
 
 ### Added

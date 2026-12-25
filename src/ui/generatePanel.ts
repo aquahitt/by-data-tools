@@ -1,3 +1,5 @@
+import { batch } from '../core/batch';
+import { csvCell } from '../core/csv';
 import type { MdOutlinedSelect } from '@material/web/select/outlined-select.js';
 import type { MdOutlinedTextField } from '@material/web/textfield/outlined-text-field.js';
 import { cryptoRng } from '../runtimeRandom';
@@ -8,7 +10,6 @@ import { mdIcon } from './icons';
 type Control = MdOutlinedTextField | MdOutlinedSelect;
 
 const LIST_MAX = 1000;
-const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
 export interface GeneratePanel {
   setFormat(format: FormatModule): void;
@@ -32,11 +33,12 @@ export function mountGeneratePanel(
     autocomplete: 'off',
   });
   count.classList.add('count-field');
+  const unique = el('input', { type: 'checkbox', 'aria-label': 'Только уникальные значения' });
   const output = el('div', { class: 'output', 'aria-live': 'polite' });
   root.append(
     el('p', { class: 'help' }, help),
     fieldsBox,
-    el('div', { class: 'actions' }, generateButton, randomButton, count),
+    el('div', { class: 'actions' }, generateButton, randomButton, count, el('label', {}, unique, ' Уникальные')),
     output,
   );
 
@@ -98,13 +100,20 @@ export function mountGeneratePanel(
 
   /** Several values at once: one per line, or a table of spellings when the format gives variants. */
   function runList(partial: Record<string, string>, n: number): void {
-    const results = Array.from({ length: n }, () => format!.generate(partial, rng));
-    const failed = results.find((r) => !r.ok);
-    if (failed && !failed.ok) {
-      showErrors(failed.fieldErrors);
+    const ok: Extract<ReturnType<FormatModule['generate']>, { ok: true }>[] = [];
+    try {
+      ok.push(...batch(n, () => {
+        const result = format!.generate(partial, rng);
+        if (!result.ok) {
+          showErrors(result.fieldErrors);
+          throw new Error(Object.values(result.fieldErrors).join('; '));
+        }
+        return result;
+      }, unique.checked ? (result) => result.value : undefined));
+    } catch (error) {
+      output.append(el('p', { class: 'status error' }, error instanceof Error ? error.message : String(error)));
       return;
     }
-    const ok = results.flatMap((r) => (r.ok ? [r] : []));
     const labels = ok[0].variants?.map((v) => v.label);
     const list = ok.map((r) => r.value).join('\n');
     const actions = el('div', { class: 'actions' }, copyButton('Копировать списком', () => list));

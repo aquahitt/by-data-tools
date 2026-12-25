@@ -1,7 +1,6 @@
 import { hasOwn } from '../core/own';
-import { resolveFields } from '../core/fields';
 import { luhnCheckDigit, luhnValid } from '../core/luhn';
-import { pad, pick, randInt } from '../core/random';
+import { pick } from '../core/random';
 import type { FieldSpec, FormatModule, GenerateResult, Issue, ParsedField, Rng, ValidationResult } from '../core/types';
 import { digitsOf } from './digits';
 
@@ -111,51 +110,31 @@ function parse(input: string): ParsedField[] | null {
   return rows;
 }
 
-// Schemes a Belarusian test usually needs; the rest are recognised by the validator.
-const GENERATED: Record<string, { name: string; prefixes: (rng: Rng) => string }> = {
-  belkart: { name: 'БЕЛКАРТ (9112)', prefixes: () => '9112' },
-  visa: { name: 'Visa (4)', prefixes: () => '4' },
-  mastercard: { name: 'Mastercard (51–55)', prefixes: (rng) => String(randInt(rng, 51, 55)) },
-  mir: { name: 'Мир (2200–2204)', prefixes: (rng) => String(randInt(rng, 2200, 2204)) },
+const sandboxCards = {
+  visa: ['4200000000000000', '4005550000000019', '4111111111111111'],
+  mastercard: ['5467929858074128'],
 };
+const allSandboxCards = [...sandboxCards.visa, ...sandboxCards.mastercard];
 
-const LENGTH = 16;
+const fields: FieldSpec[] = [{
+  key: 'scheme', label: 'Платёжная система', kind: 'select',
+  options: [{ value: 'visa', label: 'Visa' }, { value: 'mastercard', label: 'Mastercard' }],
+  check: (value) => value === 'visa' || value === 'mastercard' ? null : 'Выберите Visa или Mastercard',
+  random: (rng) => pick(rng, ['visa', 'mastercard']),
+}];
 
-const fields: FieldSpec[] = [
-  {
-    key: 'scheme',
-    label: 'Платёжная система',
-    kind: 'select',
-    options: Object.entries(GENERATED).map(([value, s]) => ({ value, label: s.name })),
-    check: (v) => (hasOwn(GENERATED, v) ? null : 'Выберите платёжную систему из списка'),
-    random: (rng) => pick(rng, Object.keys(GENERATED)),
-  },
-  {
-    key: 'bin',
-    label: 'Начало номера (BIN), необязательно',
-    kind: 'text',
-    placeholder: '911288',
-    normalize: (v) => v.replace(/[\s-]/g, ''),
-    check: (v) => (/^\d{1,8}$/.test(v) ? null : 'От 1 до 8 цифр'),
-    random: (rng, context) => (GENERATED[context?.scheme ?? ''] ?? GENERATED.visa).prefixes(rng),
-  },
-];
+export function generateSandboxCard(rng: Rng): string {
+  return pick(rng, allSandboxCards);
+}
 
 function generate(partial: Record<string, string>, rng: Rng): GenerateResult {
-  const { values, fieldErrors } = resolveFields(fields, partial, rng);
-  if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors };
-  if (schemeOf(values.bin.padEnd(8, '0'))?.id !== values.scheme) {
-    const name = SCHEMES.find((s) => s.id === values.scheme)?.name ?? '';
-    return { ok: false, fieldErrors: { bin: `Такое начало номера не относится к ${name}` } };
+  const scheme = partial.scheme || '';
+  if (partial.bin) return { ok: false, fieldErrors: { bin: 'Доступны только опубликованные тестовые карты' } };
+  if (scheme !== '' && scheme !== 'visa' && scheme !== 'mastercard') {
+    return { ok: false, fieldErrors: { scheme: 'Выберите Visa или Mastercard' } };
   }
-  let body = values.bin;
-  while (body.length < LENGTH - 1) body += pad(randInt(rng, 0, 9), 1);
-  const value = `${body}${luhnCheckDigit(body)}`;
-  return {
-    ok: true,
-    value,
-    hint: `${grouped(value)} · проходит проверку Луна, но банком не выпущен — только для тестов`,
-  };
+  const value = pick(rng, scheme === '' ? allSandboxCards : sandboxCards[scheme]);
+  return { ok: true, value, hint: TEST_CARDS[value] };
 }
 
 export const card: FormatModule = {
@@ -163,7 +142,7 @@ export const card: FormatModule = {
   title: 'Банковская карта',
   official: false,
   notice:
-    'Номер карты проверяется по алгоритму Луна и диапазонам платёжных систем. Сгенерированные номера не выпущены банками: для оплат в тестовой среде используйте тестовые карты вашего платёжного шлюза.',
+    'Номер карты проверяется по алгоритму Луна и диапазонам платёжных систем. Генератор возвращает опубликованные тестовые номера bePaid и Assist Belarus. Используйте их только в тестовой среде соответствующего шлюза.',
   fields,
   validate,
   parse,

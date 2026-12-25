@@ -1,9 +1,11 @@
+import { DIRECTORY_DATE } from './formats/iban';
+import { checkRecord, type RecordKind } from './formats/recordValidation';
 import { hasOwn } from './core/own';
-import { mulberry32, pick } from './core/random';
+import { mulberry32 } from './core/random';
 import type { FieldSpec, Issue, ParsedField, Rng, ValidationResult } from './core/types';
 import { ADDRESS_SET } from './formats/address';
-import { TEST_CARDS, card } from './formats/card';
-import { email, isReservedDomain } from './formats/email';
+import { card } from './formats/card';
+import { email } from './formats/email';
 import { ORGANIZATION_SET } from './formats/organization';
 import { PERSONA_SET, generatePersona } from './formats/persona';
 import type { RecordSet } from './formats/records';
@@ -68,27 +70,7 @@ function fail(key: string, message: string): Result {
   return { ok: false, fieldErrors: { [key]: message } };
 }
 
-const sandboxCards = {
-  visa: ['4200000000000000', '4005550000000019', '4111111111111111'],
-  mastercard: ['5467929858074128'],
-};
-const allSandboxCards = [...sandboxCards.visa, ...sandboxCards.mastercard];
-
-const cardField: Field = {
-  key: 'scheme', label: 'Платёжная система', kind: 'select', placeholder: '',
-  options: [{ value: 'visa', label: 'Visa' }, { value: 'mastercard', label: 'Mastercard' }],
-};
-
-function cardResult(params: DataRecord, rng: Rng): Result {
-  const scheme = params.scheme || '';
-  if (scheme !== '' && scheme !== 'visa' && scheme !== 'mastercard') {
-    return fail('scheme', 'Выберите Visa или Mastercard');
-  }
-  const value = pick(rng, scheme === '' ? allSandboxCards : sandboxCards[scheme]);
-  return { ok: true, value, hint: TEST_CARDS[value] };
-}
-
-function recordMethods(set: RecordSet, generate: Generator['generate']): Pick<Generator, 'fields' | 'generate' | 'validate' | 'parse'> {
+function recordMethods(kind: RecordKind, set: RecordSet, generate: Generator['generate']): Pick<Generator, 'fields' | 'generate' | 'validate' | 'parse'> {
   return {
     fields: set.filters.map(({ key, label, options }) => ({
       key, label, kind: 'select', placeholder: '',
@@ -103,12 +85,8 @@ function recordMethods(set: RecordSet, generate: Generator['generate']): Pick<Ge
       }
       return Object.keys(errors).length ? { ok: false, fieldErrors: errors } : generate(params, rng, date);
     },
-    validate(value) {
-      const row = objectArgument(value, 'value');
-      const errors = set.fields.filter(({ key }) =>
-        !hasOwn(row, key) || typeof row[key] !== 'string' || (key !== 'flat' && row[key] === ''),
-      ).map(({ key, label }) => ({ code: 'FIELD', message: `${key}: ожидается значение поля «${label}»` }));
-      return validation(JSON.stringify(row), errors);
+    validate(value, date) {
+      return checkRecord(kind, objectArgument(value, 'value') as DataRecord, date);
     },
     parse(value) {
       const row = objectArgument(value, 'value');
@@ -135,14 +113,13 @@ function registry(): Map<string, Generator> {
           value: generatePersona(rng, {
             gender: (params.gender || undefined) as 'M' | 'F' | undefined,
             referenceDate: date,
-            generateCard: (random) => pick(random, allSandboxCards),
           }),
         })
         : (params, rng) => ({ ok: true, value: set.generate(rng, params) });
       const id = `${tool.id}.test`;
       entries.set(id, {
         id, title: tool.title, category: tool.category, official: false, notice: set.notice,
-        realistic: true, ...recordMethods(set, generate),
+        realistic: true, ...recordMethods(tool.page, set, generate),
       });
     }
 
@@ -158,15 +135,9 @@ function registry(): Map<string, Generator> {
         let generate: Generator['generate'] = (params, rng, date) => format.generate(params, rng, date);
         let notice = format.notice ?? '';
         if (format === card) {
-          fields.splice(0, fields.length, cardField);
-          generate = cardResult;
           notice = 'Генератор возвращает только опубликованные тестовые номера bePaid и Assist Belarus.';
         }
         if (format === email) {
-          fields[0].options = fields[0].options.filter(({ value }) => isReservedDomain(value));
-          generate = (params, rng) => params.domain && !isReservedDomain(params.domain)
-            ? fail('domain', 'Используйте резервный домен')
-            : email.generate(params, rng);
           notice = 'Генератор использует только резервные домены.';
         }
         if (tool.id === 'name') {
@@ -207,7 +178,7 @@ function generator(id: string): Generator {
 function generate(id: string, params: unknown = {}, options: unknown = {}): Result | { ok: true; value: Value[] } {
   const entry = generator(id);
   const { count, ...fields } = objectArgument(params, 'params');
-  const { rng, seed, date } = objectArgument(options, 'opts');
+  const { rng, seed, date, unique } = objectArgument(options, 'opts');
   if (rng !== undefined && typeof rng !== 'function') throw new TypeError('opts.rng must be a function');
   if (seed !== undefined && (typeof seed !== 'number' || !Number.isFinite(seed))) {
     throw new TypeError('opts.seed must be a finite number');
@@ -227,10 +198,21 @@ function generate(id: string, params: unknown = {}, options: unknown = {}): Resu
   if (typeof count !== 'number' && typeof count !== 'string') throw new TypeError('params.count must be a number or numeric string');
   const size = Number(count);
   if (!Number.isInteger(size) || size < 1 || size > MAX_COUNT) return fail('count', `Количество от 1 до ${MAX_COUNT}`);
+  if (unique !== undefined && typeof unique !== 'boolean') throw new TypeError('opts.unique must be a boolean');
   const values: Value[] = [];
-  for (let i = 0; i < size; i++) {
+  const seen = new Set<string>();
+  let duplicates = 0;
+  while (values.length < size) {
     const result = entry.generate(input, random, reference);
     if (!result.ok) return result;
+    if (unique) {
+      const key = typeof result.value === 'string' ? result.value : result.value.personalNumber ?? result.value.unp ?? result.value.full;
+      if (seen.has(key)) {
+        if (++duplicates > Math.max(100, size * 20)) return fail('count', 'Невозможно создать столько уникальных значений');
+        continue;
+      }
+      seen.add(key);
+    }
     values.push(result.value);
   }
   return { ok: true, value: values };
@@ -256,7 +238,9 @@ function list() {
   const generators = [...entries.values()].map((entry) => {
     const { id, title, category, official, notice, realistic, fields } = entry;
     const example = entry.generate({}, mulberry32(1), referenceDate());
-    return { id, title, category, official, notice, realistic, fields, examples: example.ok ? [example.value] : [] };
+    const level = entry.id.endsWith('.test') ? 'consistency' : official ? 'normative' : 'format';
+    const directoryDate = ['iban.by', 'bic.bic'].includes(id) ? DIRECTORY_DATE : null;
+    return { id, title, category, official, notice, realistic, fields, verification: { level, directoryDate }, examples: example.ok ? [example.value] : [] };
   });
   // Return a copy, including field options, so consumers cannot alter the registry.
   return JSON.parse(JSON.stringify({ version: __EMBEDDED_VERSION__, license: __EMBEDDED_LICENSE__, commit: __EMBEDDED_COMMIT__, generators }));
