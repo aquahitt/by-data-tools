@@ -33,9 +33,13 @@ if (items.length !== 1 || bundle.type !== 'chunk' || bundle.imports.length || bu
 }
 
 const licenseText = (await readFile('LICENSE', 'utf8')).replace(/\r\n/g, '\n').trim();
+const hashLicense = (await readFile('node_modules/@noble/hashes/LICENSE', 'utf8')).trim();
 const code = `/*! by-data-tools v${version} | ${license} | ${commit}
 
 ${licenseText}
+
+@noble/hashes
+${hashLicense}
 */
 var ByDataTools = (function () {
   "use strict";
@@ -54,7 +58,11 @@ ${bundle.code.trimEnd().split('\n').map((line) => line ? '    ' + line : '').joi
     validate: function (id, value, opts) { return load().validate(id, value, opts); },
     parse: function (id, value) { return load().parse(id, value); },
     cases: function (section, opts) { return load().cases(section, opts); },
-    dataset: function (schema, opts) { return load().dataset(schema, opts); }
+    dataset: function (schema, opts) { return load().dataset(schema, opts); },
+    parseDelimited: function (text, delimiter) { return load().parseDelimited(text, delimiter); },
+    tableCsv: function (table) { return load().tableCsv(table); },
+    analyzeTable: function (table, rules, date) { return load().analyzeTable(table, rules, date); },
+    pseudonymizeTable: function (table, rules, opts) { return load().pseudonymizeTable(table, rules, opts); }
   };
 })();
 `;

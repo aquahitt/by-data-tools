@@ -1,6 +1,6 @@
 {
   "name": "by-data-tools",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Проверка, разбор и генерация тестовых данных Республики Беларусь: идентификационный номер, паспорт, УНП, IBAN, телефон и ещё 19 разделов",
   "keywords": [
     "belarus",
@@ -31,7 +31,8 @@
     }
   },
   "files": [
-    "lib"
+    "lib",
+    "public/THIRD_PARTY_NOTICES.txt"
   ],
   "sideEffects": false,
   "engines": {
@@ -52,12 +53,14 @@
   "devDependencies": {
     "@fontsource/roboto": "^5.3.0",
     "@material/web": "^2.5.0",
+    "@noble/hashes": "2.5.1",
     "@types/node": "^20.19.43",
+    "fflate": "0.8.4",
     "gifenc": "^1.0.3",
     "playwright-core": "^1.56.1",
     "pngjs": "^7.0.0",
     "typescript": "~5.9.3",
-    "vite": "^8.3.1",
-    "vitest": "^4.1.11"
+    "vite": "^8.3.7",
+    "vitest": "^4.1.12"
   }
 }

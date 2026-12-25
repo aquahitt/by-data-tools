@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- Local CSV, TSV, and multi-sheet XLSX import.
+- Column validation, required and unique checks, normalized duplicates, row diagnostics, and quality summary.
+- Export of quality reports and normalized tables as CSV, XLSX, and JSON.
+- Keyed HMAC pseudonymization, deterministic generator replacements, masking, explicit retention and column removal.
+- Table parsing, quality analysis, and pseudonymization APIs for npm and goja.
+
+### Fixed
+
+- Updated vulnerable development dependencies (Vite, Vitest and source-map-js).
+
+
 ## 0.3.0
 
 ### Added

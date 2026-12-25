@@ -1,3 +1,6 @@
+import { parseDelimited, tableCsv } from './tables/table';
+import { analyzeTable } from './tables/quality';
+import { pseudonymizeTable } from './tables/pseudonymize';
 import { generateValue, listGenerators, parseValue, validateValue } from './generatorApi';
 import { generateDataset } from './formats/dataset';
 import { generateQaCases } from './formats/qaApi';
@@ -14,4 +17,8 @@ export default {
   parse: parseValue,
   cases: generateQaCases,
   dataset: generateDataset,
+  parseDelimited,
+  tableCsv,
+  analyzeTable,
+  pseudonymizeTable,
 };

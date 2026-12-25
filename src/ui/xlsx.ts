@@ -40,6 +40,10 @@ function zip(files: Record<string, string>): Uint8Array<ArrayBuffer> {
 }
 
 export function datasetXlsx(columns: DatasetColumn[], rows: DatasetRow[]): Uint8Array<ArrayBuffer> {
+  return tableXlsx(columns.map((column) => column.key), rows.map((row) => columns.map((column) => row[column.key])));
+}
+
+export function tableXlsx(headers: string[], rows: unknown[][]): Uint8Array<ArrayBuffer> {
   const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
   const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -47,7 +51,7 @@ export function datasetXlsx(columns: DatasetColumn[], rows: DatasetRow[]): Uint8
   const rowXml = (values: unknown[]) => '<row>' + values.map((value) =>
     '<c t="inlineStr"><is><t xml:space="preserve">' + xml(typeof value === 'string' ? value : JSON.stringify(value)) + '</t></is></c>',
   ).join('') + '</row>';
-  const sheet = rowXml(columns.map((column) => column.key)) + rows.map((row) => rowXml(columns.map((column) => row[column.key]))).join('');
+  const sheet = rowXml(headers) + rows.map(rowXml).join('');
   return zip({
     '[Content_Types].xml': `<Types xmlns="${content}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
     '_rels/.rels': `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,

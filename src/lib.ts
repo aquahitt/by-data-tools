@@ -139,3 +139,7 @@ export { generateQaCases as generateCases } from './formats/qaApi';
 export { generateDataset, datasetCsv } from './formats/dataset';
 export type { DatasetColumn, DatasetOptions, DatasetRow } from './formats/dataset';
 export type { QaCase } from './formats/qaCases';
+
+export { parseDelimited, tableCsv, type Table } from './tables/table';
+export { analyzeTable, type ColumnRule, type QualityReport } from './tables/quality';
+export { pseudonymizeTable, type RedactionRule, type RedactionOptions } from './tables/pseudonymize';

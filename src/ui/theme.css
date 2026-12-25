@@ -225,3 +225,25 @@ a.nav-item:focus-visible { outline: 2px solid var(--md-sys-color-primary); outli
 .dataset-editor { font-family: ui-monospace, monospace; resize: vertical; }
 .dataset-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; margin-block: 12px; }
 .dataset-fields label { min-width: 0; }
+
+.quality-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-block: 12px; }
+.quality-summary > div { padding: 12px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; display: flex; flex-direction: column; }
+.quality-summary strong { font-size: 1.55rem; }
+.quality-summary span { font-size: 0.8rem; }
+.rules-table select, .rules-table input:not([type="checkbox"]) { min-width: 145px; max-width: 210px; padding: 8px; border-radius: 6px; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline); }
+.table-analysis td { max-width: 300px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.dataset-fields label[hidden] { display: none; }
+
+.table-analysis th, .table-analysis td { min-width: 84px; }
+.table-analysis td { min-width: 110px; }
+.rules-table th:first-child { min-width: 100px; }
+
+@media (max-width: 600px) {
+  .rules-table, .rules-table tbody { display: block; width: 100%; }
+  .rules-table thead { display: none; }
+  .rules-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-block: 12px; padding: 12px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; }
+  .rules-table th, .rules-table td { display: flex; flex-direction: column; gap: 4px; min-width: 0; width: 100%; padding: 0; border: 0; }
+  .rules-table th, .rules-table td:nth-child(2), .rules-table td:nth-child(5), .rules-table td:nth-child(6) { grid-column: 1 / -1; }
+  .rules-table td::before { content: attr(data-label); font-size: 0.75rem; color: var(--md-sys-color-on-surface-variant); }
+  .rules-table input:not([type="checkbox"]), .rules-table select { min-width: 0; max-width: 100%; width: 100%; }
+}

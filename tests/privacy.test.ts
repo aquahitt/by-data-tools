@@ -50,7 +50,7 @@ describe('privacy', () => {
       'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'setImmediate', 'clearImmediate',
       'requestAnimationFrame', 'cancelAnimationFrame', 'globalThis',
     ]);
-    const paths = [...sources(join(SRC, 'core')), ...sources(join(SRC, 'formats')), join(SRC, 'embedded.ts'), join(SRC, 'generatorApi.ts')];
+    const paths = [...sources(join(SRC, 'core')), ...sources(join(SRC, 'formats')), ...sources(join(SRC, 'tables')), join(SRC, 'embedded.ts'), join(SRC, 'generatorApi.ts')];
     for (const path of paths) {
       const code = readFileSync(path, 'utf8');
       const source = ts.createSourceFile(path, code, ts.ScriptTarget.Latest, true);

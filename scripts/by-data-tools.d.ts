@@ -65,4 +65,19 @@ declare namespace ByDataTools {
   }
   function cases(section: string, opts?: DateOptions & { format?: string; seed?: number; fields?: Record<string, string> }): QaCase[];
   function dataset(schema: DatasetColumn[], opts?: GenerateOptions & { count?: number }): Record<string, Value | number | boolean | null>[];
+  interface ImportIssue { row: number; code: string; message: string }
+  interface Table { headers: string[]; rows: string[][]; rowNumbers: number[]; issues: ImportIssue[] }
+  interface ColumnRule { column: number; generator?: string; required?: boolean; unique?: boolean }
+  interface ColumnQuality { column: number; name: string; empty: number; valid: number; invalid: number; warnings: number; distinct: number; duplicates: number; changed: number }
+  interface QualityReport {
+    totalRows: number; totalCells: number; errorRows: number; warningRows: number; duplicateRows: number; emptyCells: number;
+    columns: ColumnQuality[];
+    issues: (Issue & { row: number; column: number; severity: 'error' | 'warning' })[];
+    issueCount: number; normalized: Table;
+  }
+  interface RedactionRule { column: number; mode: 'drop' | 'keep' | 'mask' | 'token' | 'replace'; namespace?: string; generator?: string }
+  function parseDelimited(text: string, delimiter?: ';' | ',' | '\t'): Table;
+  function tableCsv(table: Table): string;
+  function analyzeTable(table: Table, rules: ColumnRule[], date?: string): QualityReport;
+  function pseudonymizeTable(table: Table, rules: RedactionRule[], opts: { key: string; date?: string }): Table;
 }

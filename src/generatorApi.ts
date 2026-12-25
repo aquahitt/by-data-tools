@@ -102,7 +102,7 @@ const dateError = 'Дата должна быть в формате YYYY-MM-DD, 
 function registry(): Map<string, Generator> {
   const entries = new Map<string, Generator>();
   for (const tool of TOOLS) {
-    if (tool.page && tool.page !== 'dataset') {
+    if (tool.page && tool.page !== 'dataset' && tool.page !== 'table') {
       const set = recordSets[tool.page];
       const generate: Generator['generate'] = tool.page === 'persona'
         ? (params, rng, date) => ({

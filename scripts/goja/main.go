@@ -51,6 +51,13 @@ func main() {
 			if (!cases.some(function (item) {return item.kind === 'checksum' && !item.valid;})) throw new Error('negative cases');
 			var data = api.dataset([{key: 'id', generator: 'personal-number.modern', unique: true}], {count: 100, seed: 42});
 			if (data.length !== 100 || new Set(data.map(function (row) {return row.id;})).size !== 100) throw new Error('dataset');
+			var table = api.parseDelimited('id;name\n001;Иван\n001;Иван');
+			if (api.analyzeTable(table, [{column: 0, unique: true}]).columns[0].duplicates !== 1) throw new Error('quality');
+			var key = '0123456789abcdef'.repeat(4);
+			var redacted = api.pseudonymizeTable(table, [{column: 0, mode: 'token', namespace: 'id'}], {key: key});
+			if (redacted.headers.length !== 1 || redacted.rows[0][0] !== redacted.rows[1][0] || redacted.rows[0][0].length !== 34) throw new Error('redaction');
+			var replacement = api.pseudonymizeTable(table, [{column: 0, mode: 'replace', generator: 'unp.organization'}], {key: key});
+			if (!api.validate('unp.organization', replacement.rows[0][0]).valid) throw new Error('replacement');
 			return api.version + ': ' + manifest.generators.length + ' generators';
 		})();
 	`)

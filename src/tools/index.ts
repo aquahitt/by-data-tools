@@ -48,7 +48,7 @@ export interface Tool {
   inputLabel: string;
   formats: FormatModule[];
   /** A section with its own page instead of the validate / generate cards. */
-  page?: 'persona' | 'organization' | 'address' | 'dataset';
+  page?: 'persona' | 'organization' | 'address' | 'dataset' | 'table';
   texts?: ToolTexts;
 }
 
@@ -78,6 +78,7 @@ export const CATEGORIES: Category[] = [
 ];
 
 export const TOOLS: Tool[] = [
+  { id: 'table', title: 'Проверка таблиц', category: 'testing', inputLabel: '', formats: [], page: 'table' },
   { id: 'dataset', title: 'Конструктор наборов', category: 'testing', inputLabel: '', formats: [], page: 'dataset' },
   {
     id: 'personal-number',
